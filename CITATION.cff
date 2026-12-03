@@ -10,7 +10,7 @@ authors:
 title: "Rnssp: A Signature R package for the National Syndromic Surveillance Program (NSSP)"
 version: 0.3.2.9000
 doi: 10.5281/zenodo.16929440
-date-released: 2025-08-25
+date-released: TBD
 license: "Apache License (>= 2)"
 repository-code: "https://github.com/CDCgov/Rnssp"
 
