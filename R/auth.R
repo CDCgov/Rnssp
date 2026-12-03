@@ -1,3 +1,20 @@
+#' Generate a random authentication key.
+#'
+#' @noRd
+#' @keywords internal
+.rnd_string <- function() {
+  chars <- c(
+    letters, LETTERS, as.character(0:9),
+    "*", "-", "+", "=", "/", "_", "$", "@", ".", "?", "!", "%",
+    "|", ";", ":", "#", "~", "<", ">", "(", ")", "[", "]", "`", "'"
+  )
+
+  paste0(
+    sample(chars, size = 1024L, replace = TRUE),
+    collapse = ""
+  )
+}
+
 #' An \code{Auth} Class is an abstract authentication class
 #'
 #' @description
@@ -6,7 +23,7 @@
 Auth <- R6::R6Class(
   "NSSPAuth",
   private = list(
-    ..__ = NSSPContainer$new(stringi::stri_rand_strings(1, 1024, pattern = "[A-Za-z0-9*-+=/_$@.?!%|;:#~<>()[]\`\']"))
+    ..__ = NSSPContainer$new(.rnd_string())
   ),
   public = list(
     #' @description
@@ -35,3 +52,4 @@ Auth <- R6::R6Class(
     }
   )
 )
+

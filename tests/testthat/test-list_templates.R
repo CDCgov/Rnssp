@@ -2,8 +2,12 @@ context("test-list_templates")
 
 test_that("list_templates() works!", {
   testthat::skip_if(
-    Sys.getenv("RUN_RNSSP_NETWORK_TESTS") != "true",
-    "Requires live GitHub access; set RUN_RNSSP_NETWORK_TESTS=true to run."
+    !interactive() &&
+      Sys.getenv("RUN_RNSSP_NETWORK_TESTS") != "true",
+    paste(
+      "Requires live GitHub access; run interactively or set",
+      "RUN_RNSSP_NETWORK_TESTS=true."
+    )
   )
   list_templates()
   expect_type(list_templates(), "character")

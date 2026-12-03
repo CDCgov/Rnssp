@@ -250,21 +250,17 @@ get_essence_data <- function(url, start_date = NULL,
   }
 
   switch(api_type,
-    "timeSeries" = profile$get_api_data(url_new) |>
-      magrittr::extract2("timeSeriesData"),
-    "timeSeries/graph" = profile$get_api_graph(url_new) |>
-      magrittr::extract2("graph"),
+    "timeSeries" = profile$get_api_data(url_new)[["timeSeriesData"]],
+    "timeSeries/graph" = profile$get_api_graph(url_new)[["graph"]],
     "tableBuilder/csv" = profile$get_api_data(url_new, fromCSV = TRUE, ...),
     "tableBuilder" = profile$get_api_data(url_new, ...),
-    "dataDetails" = profile$get_api_data(url_new) |>
-      magrittr::extract2("dataDetails"),
+    "dataDetails" = profile$get_api_data(url_new)[["dataDetails"]],
     "dataDetails/csv" = profile$get_api_data(url_new, fromCSV = TRUE, ...),
-    "summaryData" = profile$get_api_data(url_new) |>
-      magrittr::extract2("summaryData"),
-    "alerts/regionSyndromeAlerts" = profile$get_api_data(url_new) |>
-      magrittr::extract2("regionSyndromeAlerts"),
-    "alerts/hospitalSyndromeAlerts" = profile$get_api_data(url_new) |>
-      magrittr::extract2("hospitalSyndromeAlerts"),
+    "summaryData" = profile$get_api_data(url_new)[["summaryData"]],
+    "alerts/regionSyndromeAlerts" =
+      profile$get_api_data(url_new)[["regionSyndromeAlerts"]],
+    "alerts/hospitalSyndromeAlerts" =
+      profile$get_api_data(url_new)[["hospitalSyndromeAlerts"]],
     cli::cli_abort("URL is not of ESSENCE type. Check your URL or use
                    {.fn get_api_data} instead!")
   )

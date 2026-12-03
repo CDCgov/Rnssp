@@ -1,7 +1,7 @@
 Package: Rnssp
 Type: Package
 Title: A Signature R package for the National Syndromic Surveillance Program (NSSP)
-Version: 0.3.2
+Version: 0.3.3
 Date: 2025-08-22
 Authors@R: c(
     person("Gbedegnon Roseric", "Azondekon", email = "gazondekon@cdc.gov",
@@ -29,7 +29,6 @@ Imports:
     httr,
     jsonlite,
     lubridate,
-    magrittr,
     miniUI (>= 0.1.1),
     purrr,
     readr,
@@ -37,7 +36,6 @@ Imports:
     safer,
     shiny (>= 0.13),
     slider,
-    stringi,
     stringr,
     tibble,
     tidyr,

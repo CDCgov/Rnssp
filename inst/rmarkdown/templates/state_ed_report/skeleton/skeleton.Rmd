@@ -113,11 +113,11 @@ state_fips <- ifelse(nchar(cdlTools::fips(params$state_abbr)) == 1, paste0("0", 
 data("county_sf")
 data("state_sf")
 
-us_counties_base <- county_sf %>% 
+us_counties_base <- county_sf |> 
   st_transform("+proj=longlat +datum=WGS84") 
 
-state_counties <- subset(us_counties_base, STATEFP == state_fips) %>%
-  st_as_sf() %>%
+state_counties <- subset(us_counties_base, STATEFP == state_fips) |>
+  st_as_sf() |>
   mutate(
     CENTROID = map(geometry, st_centroid),
     COORDS = map(CENTROID, st_coordinates), 
@@ -126,7 +126,7 @@ state_counties <- subset(us_counties_base, STATEFP == state_fips) %>%
     GEOID = as.character(GEOID)
   )
 
-state_regions <- state_counties %>%
+state_regions <- state_counties |>
   mutate(
     CENTROID = map(geometry, st_centroid),
     COORDS = map(CENTROID, st_coordinates),
@@ -135,11 +135,11 @@ state_regions <- state_counties %>%
     GEOID = as.character(GEOID)
   )
 
-state_name <- state_sf %>% 
-  st_set_geometry(NULL) %>% 
-  filter(STATEFP == state_fips) %>% 
-  select(NAME) %>% 
-  pull() %>% 
+state_name <- state_sf |> 
+  st_set_geometry(NULL) |> 
+  filter(STATEFP == state_fips) |> 
+  select(NAME) |> 
+  pull() |> 
   as.character()
 
 ```
@@ -150,20 +150,20 @@ metric <- params$ts_type
 
 category_list <- paste0("ccddCategory=", str_replace_all(paste(tolower(params$ccdd_categories), collapse = "&ccddCategory="), " ", "%20"))
 
-geography <- state_sf %>% 
-  st_set_geometry(NULL) %>% 
-  filter(STATEFP == state_fips) %>% 
-  select(STUSPS) %>% pull %>% 
-  as.character %>% 
-  tolower
+geography <- state_sf |> 
+  st_set_geometry(NULL) |> 
+  filter(STATEFP == state_fips) |> 
+  select(STUSPS) |> pull() |> 
+  as.character() |> 
+  tolower()
 
 url <- paste0("https://essence2.syndromicsurveillance.org/nssp_essence/api/timeSeries?endDate=", endDate, "&geography=", geography, "&percentParam=ccddCategory&datasource=va_hosp&startDate=", startDate, "&medicalGroupingSystem=essencesyndromes&userId=2362&aqtTarget=TimeSeries&", category_list, "&geographySystem=hospitalstate&detector=probrepswitch&timeResolution=daily&hasBeenE=1&stratVal=ccddCategory&multiStratVal=&graphOnly=true&numSeries=3&graphOptions=single&seriesPerYear=false&nonZeroComposite=false&removeZeroSeries=true&startMonth=January&stratVal=ccddCategory&multiStratVal=&graphOnly=true&numSeries=3&graphOptions=single&seriesPerYear=false&startMonth=January&nonZeroComposite=false")
 
-api_data <- myProfile$get_api_data(url) %>%
+api_data <- myProfile$get_api_data(url) |>
   pluck("timeSeriesData")
 
-state_data <- api_data %>%
-  clean_names() %>%
+state_data <- api_data |>
+  clean_names() |>
   select(
     date, 
     ccdd_category = ccdd_category_display,
@@ -174,14 +174,14 @@ state_data <- api_data %>%
     alert_count = color_data_count, 
     p.value_percent = levels,
     p.value_counts = levels_data_count
-  ) %>%
-  mutate(date = as.Date(date)) %>%
+  ) |>
+  mutate(date = as.Date(date)) |>
   mutate_at(c("alert_percent", "alert_count"), ~case_when(
     . %in% c("grey", "blue") ~ "None", 
     . == "red" ~ "Alert", 
     . == "yellow" ~ "Warning"
-  )) %>%
-  mutate_at(c("alert_percent", "alert_count"), ~factor(., levels = c("Alert", "Warning", "None"))) %>%
+  )) |>
+  mutate_at(c("alert_percent", "alert_count"), ~factor(., levels = c("Alert", "Warning", "None"))) |>
   mutate_at(c("p.value_percent", "p.value_counts"), ~as.numeric(.))
 
 ```
@@ -192,11 +192,11 @@ county_fips <- paste0(paste0("&facilityfips=", state_counties$STATEFP, state_cou
 
 url <- paste0("https://essence2.syndromicsurveillance.org/nssp_essence/api/timeSeries?endDate=", endDate, county_fips, "&percentParam=ccddCategory&datasource=va_hosp&startDate=", startDate, "&medicalGroupingSystem=essencesyndromes&userId=2362&aqtTarget=TimeSeries&", category_list, "&geographySystem=hospital&detector=probrepswitch&timeResolution=daily&hasBeenE=1&stratVal=ccddCategory&multiStratVal=facilityfips&graphOnly=true&numSeries=3&graphOptions=multipleSmall&seriesPerYear=false&nonZeroComposite=false&removeZeroSeries=false&startMonth=January&stratVal=ccddCategory&multiStratVal=facilityfips&refValues=false&graphOnly=true&numSeries=3&graphOptions=multipleSmall&seriesPerYear=false&startMonth=January&nonZeroComposite=false")
 
-api_data <- myProfile$get_api_data(url) %>%
+api_data <- myProfile$get_api_data(url) |>
   pluck("timeSeriesData")
 
-county_data <- api_data %>%
-  clean_names() %>%
+county_data <- api_data |>
+  clean_names() |>
   select(
     date, 
     county = facilityfips_id,
@@ -209,19 +209,19 @@ county_data <- api_data %>%
     alert_count = color_data_count, 
     p.value_percent = levels,
     p.value_counts = levels_data_count
-  ) %>%
+  ) |>
   mutate(
     date = as.Date(date),
     county_name = str_remove_all(county_name, "County")
-  ) %>%
-  separate(county_name, c("state", "county_name"), sep = " - ") %>%
-  mutate(county_name = str_squish(county_name)) %>%
+  ) |>
+  separate(county_name, c("state", "county_name"), sep = " - ") |>
+  mutate(county_name = str_squish(county_name)) |>
   mutate_at(c("alert_percent", "alert_count"), ~case_when(
     . %in% c("grey", "blue") ~ "None", 
     . == "red" ~ "Alert", 
     . == "yellow" ~ "Warning"
-  )) %>%
-  mutate_at(c("alert_percent", "alert_count"), ~factor(., levels = c("Alert", "Warning", "None"))) %>%
+  )) |>
+  mutate_at(c("alert_percent", "alert_count"), ~factor(., levels = c("Alert", "Warning", "None"))) |>
   mutate_at(c("p.value_percent", "p.value_counts"), ~as.numeric(.))
 
 ```
@@ -255,8 +255,8 @@ cubic_spline_poisson <- function(x, y, knot_interval = 21){
   )
 }
 
-state_trends_analyzed <- state_data %>%
-  group_by(ccdd_category) %>%
+state_trends_analyzed <- state_data |>
+  group_by(ccdd_category) |>
   mutate(
     seven_day = slide(
       .x = tibble(data_count, all_count),
@@ -269,9 +269,9 @@ state_trends_analyzed <- state_data %>%
     seven_day = as.numeric(seven_day),
     seven_day = ifelse(is.nan(seven_day), 0, seven_day),
     seven_day_counts = zoo::rollapply(data_count, width = 7, FUN = mean, align = "right", partial = TRUE)
-  ) %>%
-  ungroup() %>%
-  nest(data = -ccdd_category) %>%
+  ) |>
+  ungroup() |>
+  nest(data = -ccdd_category) |>
   mutate(
     ss = map(.x = data, .f = function (.x) {
       
@@ -282,14 +282,14 @@ state_trends_analyzed <- state_data %>%
       data.frame(spline_percent = .fitted_percent, deriv1_percent = .deriv1_percent)
       
     })
-  ) %>%
-  unnest(c(data, ss)) %>%
-  group_by(ccdd_category) %>%
+  ) |>
+  unnest(c(data, ss)) |>
+  group_by(ccdd_category) |>
   mutate(
     spline_counts = cubic_spline_poisson(x = as.double(date), y = data_count, knot_interval = 21),
     deriv1_counts = (spline_counts - lag(spline_counts)) / (as.double(date) - as.double(lag(date)))
-    ) %>%
-  filter(!is.na(deriv1_counts)) %>%
+    ) |>
+  filter(!is.na(deriv1_counts)) |>
   mutate(
     row = row_number(), 
     trajectory_percent = case_when(
@@ -302,16 +302,16 @@ state_trends_analyzed <- state_data %>%
       deriv1_counts <= -0.01 ~ "Decreasing", 
       deriv1_counts >= 0.01 ~ "Increasing"
     )
-  ) %>%
-  ungroup() %>%
+  ) |>
+  ungroup() |>
   mutate_at(.vars = c("trajectory_percent", "trajectory_counts"), ~factor(., levels = c("Increasing", "Stable", "Decreasing")))
 
 ```
 
 ```{r county trend analysis, echo = FALSE, warning = FALSE, message = FALSE}
 
-county_trends_analyzed <- county_data %>%
-  group_by(county, ccdd_category) %>%
+county_trends_analyzed <- county_data |>
+  group_by(county, ccdd_category) |>
   mutate(
     seven_day = slide(
       .x = tibble(data_count, all_count),
@@ -324,9 +324,9 @@ county_trends_analyzed <- county_data %>%
     seven_day = as.numeric(seven_day),
     seven_day = ifelse(is.nan(seven_day), 0, seven_day),
     seven_day_counts = zoo::rollapply(data_count, width = 7, FUN = mean, align = "right", partial = TRUE)
-  ) %>%
-  ungroup() %>%
-  nest(data = -c(county, ccdd_category)) %>%
+  ) |>
+  ungroup() |>
+  nest(data = -c(county, ccdd_category)) |>
   mutate(
     ss = map(.x = data, .f = function (.x) {
       
@@ -337,14 +337,14 @@ county_trends_analyzed <- county_data %>%
       data.frame(spline_percent = .fitted_percent, deriv1_percent = .deriv1_percent)
       
     })
-  ) %>%
-  unnest(c(data, ss)) %>%
-  group_by(county, ccdd_category) %>%
+  ) |>
+  unnest(c(data, ss)) |>
+  group_by(county, ccdd_category) |>
     mutate(
     spline_counts = cubic_spline_poisson(x = as.double(date), y = data_count, knot_interval = 7),
     deriv1_counts = (spline_counts - lag(spline_counts)) / (as.double(date) - as.double(lag(date)))
-  ) %>%
-  filter(!is.na(deriv1_counts)) %>%
+  ) |>
+  filter(!is.na(deriv1_counts)) |>
   mutate(
     total = sum(data_count), 
     row = row_number(), 
@@ -361,7 +361,7 @@ county_trends_analyzed <- county_data %>%
       deriv1_counts >= 0.01 ~ "Increasing", 
       total == 0 ~ "No Data Reported"
     )
-  ) %>%
+  ) |>
   mutate_at(.vars = c("trajectory_percent", "trajectory_counts"), ~factor(., levels = c("Increasing", "Stable", "Decreasing", "No Data Reported")))
 
 ```
@@ -372,14 +372,14 @@ county_trends_analyzed <- county_data %>%
 
 pal <- c("#D73027", "#FEE090", "#4575B4", "#FFFFFF")
 
-county_trends_recent <- county_trends_analyzed %>%
-  left_join(state_counties, by = c("county" = "GEOID")) %>%
+county_trends_recent <- county_trends_analyzed |>
+  left_join(state_counties, by = c("county" = "GEOID")) |>
   filter(date == max(date))
 
-trends_sf <- county_trends_recent %>%
-  st_as_sf() %>%
-  mutate(category_label = ccdd_category) %>%
-  nest(data = -ccdd_category) %>%
+trends_sf <- county_trends_recent |>
+  st_as_sf() |>
+  mutate(category_label = ccdd_category) |>
+  nest(data = -ccdd_category) |>
   mutate(
     percentages = map(.x = data, .f = function(.x) {
       
@@ -435,7 +435,7 @@ trends_sf <- county_trends_recent %>%
       plot
       
     })
-  ) %>%
+  ) |>
   select(-data)
 
 ```
@@ -477,8 +477,8 @@ if(params$ts_type == "Counts"){
 
 pal <- c("#D73027", "#FEE090", "#4575B4", "#CCCCCC")
 
-state_traj <- state_trends_analyzed %>%
-  group_by(ccdd_category) %>%
+state_traj <- state_trends_analyzed |>
+  group_by(ccdd_category) |>
   mutate(
     category_label_percent = paste0(ccdd_category, " Percentages \n", last(trajectory_percent)),
     category_label_counts = paste0(ccdd_category, " Counts \n", last(trajectory_counts))
@@ -577,11 +577,11 @@ pal <- c("#D73027", "#FEE090", "#4575B4", "#CCCCCC")
 
 date_range <- paste(format(min(county_trends_analyzed$date), "%B %d, %Y"), "to", format(max(county_trends_analyzed$date), "%B %d, %Y"))
 
-county_traj_plots <- county_trends_analyzed %>%
-  group_by(county) %>%
-  filter(sum(data_count) > 10) %>%
-  ungroup() %>%
-  nest(data = -county_name) %>%
+county_traj_plots <- county_trends_analyzed |>
+  group_by(county) |>
+  filter(sum(data_count) > 10) |>
+  ungroup() |>
+  nest(data = -county_name) |>
   mutate(
     percentages = map(.x = data, .f = function(.x) {
       
@@ -694,7 +694,7 @@ for(i in 1:nrow(county_traj_plots)) {
 
 ```{r, echo = FALSE, warning = FALSE, message = FALSE, eval = !counts_percentages}
 
-county_summary_percent <- county_trends_analyzed %>%
+county_summary_percent <- county_trends_analyzed |>
   select(
     county_name, 
     county,
@@ -704,18 +704,18 @@ county_summary_percent <- county_trends_analyzed %>%
     trajectory_percent, 
     p.value = p.value_percent,
     alert = alert_percent
-  ) %>%
-  filter(!grepl("not Reporting", trajectory_percent)) %>%
-  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) %>%
-  arrange(county_name, ccdd_category, date) %>%
-  group_by(county_name, county, ccdd_category) %>%
+  ) |>
+  filter(!grepl("not Reporting", trajectory_percent)) |>
+  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) |>
+  arrange(county_name, ccdd_category, date) |>
+  group_by(county_name, county, ccdd_category) |>
   mutate(
     date = last(date), 
     trajectory_percent = last(trajectory_percent), 
     p.value = last(p.value),
     alert = last(alert)
-  ) %>%
-  group_by(county_name, county, ccdd_category, trajectory_percent, p.value, alert) %>%
+  ) |>
+  group_by(county_name, county, ccdd_category, trajectory_percent, p.value, alert) |>
   summarise(
     sparkline = spk_chr(
       spline_percent,
@@ -723,7 +723,7 @@ county_summary_percent <- county_trends_analyzed %>%
       width = 120,
       height = 30
     )
-  ) %>%
+  ) |>
   select(
     `County Name` = county_name, 
     `FIPS` = county, 
@@ -734,7 +734,7 @@ county_summary_percent <- county_trends_analyzed %>%
     `Sparkline (Percentages)` = sparkline
   )
 
-county_summary_counts <- county_trends_analyzed %>%
+county_summary_counts <- county_trends_analyzed |>
   select(
     county_name, 
     county,
@@ -744,18 +744,18 @@ county_summary_counts <- county_trends_analyzed %>%
     trajectory_counts, 
     p.value = p.value_counts,
     alert = alert_count
-  ) %>%
-  filter(!grepl("not Reporting", trajectory_counts)) %>%
-  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) %>%
-  arrange(county_name, ccdd_category, date) %>%
-  group_by(county_name, county, ccdd_category) %>%
+  ) |>
+  filter(!grepl("not Reporting", trajectory_counts)) |>
+  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) |>
+  arrange(county_name, ccdd_category, date) |>
+  group_by(county_name, county, ccdd_category) |>
   mutate(
     date = last(date), 
     trajectory_counts = last(trajectory_counts), 
     p.value = last(p.value),
     alert = last(alert)
-  ) %>%
-  group_by(county_name, county, ccdd_category, trajectory_counts, p.value, alert) %>%
+  ) |>
+  group_by(county_name, county, ccdd_category, trajectory_counts, p.value, alert) |>
   summarise(
     sparkline = spk_chr(
       spline_counts,
@@ -763,7 +763,7 @@ county_summary_counts <- county_trends_analyzed %>%
       width = 120,
       height = 30
     )
-  ) %>%
+  ) |>
   select(
     `County Name` = county_name, 
     `FIPS` = county, 
@@ -778,7 +778,7 @@ county_summary_counts <- county_trends_analyzed %>%
 
 ```{r, echo = FALSE, warning = FALSE, message = FALSE, eval = counts_percentages}
 
-county_summary_percent <- county_trends_analyzed %>%
+county_summary_percent <- county_trends_analyzed |>
   select(
     county_name, 
     county,
@@ -788,18 +788,18 @@ county_summary_percent <- county_trends_analyzed %>%
     trajectory_percent, 
     p.value = p.value_percent,
     alert = alert_percent
-  ) %>%
-  filter(!grepl("not Reporting", trajectory_percent)) %>%
-  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) %>%
-  arrange(county_name, ccdd_category, date) %>%
-  group_by(county_name, county, ccdd_category) %>%
+  ) |>
+  filter(!grepl("not Reporting", trajectory_percent)) |>
+  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) |>
+  arrange(county_name, ccdd_category, date) |>
+  group_by(county_name, county, ccdd_category) |>
   mutate(
     date = last(date), 
     trajectory_percent = last(trajectory_percent), 
     p.value = last(p.value),
     alert = last(alert)
-  ) %>%
-  group_by(county_name, county, ccdd_category, trajectory_percent, p.value, alert) %>%
+  ) |>
+  group_by(county_name, county, ccdd_category, trajectory_percent, p.value, alert) |>
   summarise(
     sparkline = spk_chr(
       spline_percent,
@@ -807,7 +807,7 @@ county_summary_percent <- county_trends_analyzed %>%
       width = 90,
       height = 30
     )
-  ) %>%
+  ) |>
   select(
     `County Name` = county_name, 
     `FIPS` = county, 
@@ -818,7 +818,7 @@ county_summary_percent <- county_trends_analyzed %>%
     `Sparkline (Percentages)` = sparkline
   )
 
-county_summary_counts <- county_trends_analyzed %>%
+county_summary_counts <- county_trends_analyzed |>
   select(
     county_name, 
     county,
@@ -828,18 +828,18 @@ county_summary_counts <- county_trends_analyzed %>%
     trajectory_counts, 
     p.value = p.value_counts,
     alert = alert_count
-  ) %>%
-  filter(!grepl("not Reporting", trajectory_counts)) %>%
-  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) %>%
-  arrange(county_name, ccdd_category, date) %>%
-  group_by(county_name, county, ccdd_category) %>%
+  ) |>
+  filter(!grepl("not Reporting", trajectory_counts)) |>
+  mutate(p.value = format(p.value, digits = 2, scientific = TRUE)) |>
+  arrange(county_name, ccdd_category, date) |>
+  group_by(county_name, county, ccdd_category) |>
   mutate(
     date = last(date), 
     trajectory_counts = last(trajectory_counts), 
     p.value = last(p.value),
     alert = last(alert)
-  ) %>%
-  group_by(county_name, county, ccdd_category, trajectory_counts, p.value, alert) %>%
+  ) |>
+  group_by(county_name, county, ccdd_category, trajectory_counts, p.value, alert) |>
   summarise(
     sparkline = spk_chr(
       spline_counts,
@@ -847,7 +847,7 @@ county_summary_counts <- county_trends_analyzed %>%
       width = 90,
       height = 30
     )
-  ) %>%
+  ) |>
   select(
     `County Name` = county_name, 
     `FIPS` = county, 
@@ -858,10 +858,10 @@ county_summary_counts <- county_trends_analyzed %>%
     `Sparkline (Counts)` = sparkline
   )
 
-county_summary_combined <- county_summary_percent %>%
+county_summary_combined <- county_summary_percent |>
   inner_join(county_summary_counts, by = c("County Name", "FIPS", "CCDD Category"))
 
-county_summary_combined %>%
+county_summary_combined |>
   datatable(class = "cell-border stripe",
             style = "bootstrap", 
             rownames = FALSE, 
@@ -874,36 +874,36 @@ county_summary_combined %>%
               buttons = c("csv", "excel", "pdf"),
               scrollY = 700,
               pageLength = nrow(county_summary_combined)
-            )) %>%
+            )) |>
   formatStyle(
     c("Trend Classification (Percentages)", "Trend Classification (Counts)"), 
     target = "cell",
     color = styleEqual(c("Increasing", "Decreasing"), c("white", "white")),
     backgroundColor = styleEqual(c("Increasing", "Decreasing"), c(pal[[1]], pal[[3]]))
-  ) %>%
+  ) |>
   formatStyle(
     c("Temporal Alert (Percentages)", "Temporal Alert (Counts)"),
     target = "cell", 
     color = styleEqual(c("Alert", "Warning"), c("white", "black")), 
     backgroundColor = styleEqual(c("Alert", "Warning"), c(pal[[1]], pal[[2]]))
-  ) %>% 
+  ) |> 
   formatStyle(
     "Alert p-value (Percentages)", "Temporal Alert (Percentages)",
     color = styleEqual(c("Alert", "Warning"), c("white", "black")), 
     backgroundColor = styleEqual(c("Alert", "Warning"), c(pal[[1]], pal[[2]]))
-  ) %>%
+  ) |>
   formatStyle(
     "Alert p-value (Counts)", "Temporal Alert (Counts)",
     color = styleEqual(c("Alert", "Warning"), c("white", "black")), 
     backgroundColor = styleEqual(c("Alert", "Warning"), c(pal[[1]], pal[[2]]))
-  ) %>%
+  ) |>
   spk_add_deps()
 
 ```
 
 ```{r, echo = FALSE, warning = FALSE, message = FALSE, eval = percentages_only}
 
-county_summary_percent %>%
+county_summary_percent |>
   datatable(class = "cell-border stripe",
             style = "bootstrap",
             rownames = FALSE, 
@@ -916,26 +916,26 @@ county_summary_percent %>%
               scrollY = 700,
               scrollX = TRUE,
               pageLength = nrow(county_summary_percent)
-            )) %>%
+            )) |>
   formatStyle(
     "Trend Classification (Percentages)",
     target = "cell",
     color = styleEqual(c("Increasing", "Decreasing"), c("white", "white")),
     backgroundColor = styleEqual(c("Increasing", "Decreasing"), c(pal[[1]], pal[[3]]))
-  ) %>%
-  spk_add_deps() %>%
+  ) |>
+  spk_add_deps() |>
   formatStyle(
     "Trend Classification (Percentages)", 
     target = "cell",
     color = styleEqual(c("Increasing", "Decreasing"), c("white", "white")),
     backgroundColor = styleEqual(c("Increasing", "Decreasing"), c(pal[[1]], pal[[3]]))
-  ) %>%
+  ) |>
   formatStyle(
     "Temporal Alert (Percentages)", 
     target = "cell", 
     color = styleEqual(c("Alert", "Warning"), c("white", "black")), 
     backgroundColor = styleEqual(c("Alert", "Warning"), c(pal[[1]], pal[[2]]))
-  ) %>% 
+  ) |> 
   formatStyle(
     "Alert p-value (Percentages)", "Temporal Alert (Percentages)",
     color = styleEqual(c("Alert", "Warning"), c("white", "black")), 
@@ -946,7 +946,7 @@ county_summary_percent %>%
 
 ```{r, echo = FALSE, warning = FALSE, message = FALSE, eval = counts_only}
 
-county_summary_counts %>%
+county_summary_counts |>
   datatable(class = "cell-border stripe",
             style = "bootstrap", 
             rownames = FALSE, 
@@ -958,31 +958,31 @@ county_summary_counts %>%
               buttons = c("csv", "excel", "pdf"),
               scrollY = 700,
               pageLength = nrow(county_summary_counts)
-            )) %>%
+            )) |>
   formatStyle(
     "Trend Classification (Counts)",
     target = "cell",
     color = styleEqual(c("Increasing", "Decreasing"), c("white", "white")),
     backgroundColor = styleEqual(c("Increasing", "Decreasing"), c(pal[[1]], pal[[3]]))
-  ) %>%
-  spk_add_deps() %>%
+  ) |>
+  spk_add_deps() |>
   formatStyle(
     "Trend Classification (Counts)", 
     target = "cell",
     color = styleEqual(c("Increasing", "Decreasing"), c("white", "white")),
     backgroundColor = styleEqual(c("Increasing", "Decreasing"), c(pal[[1]], pal[[3]]))
-  ) %>%
+  ) |>
   formatStyle(
     "Temporal Alert (Counts)",
     target = "cell", 
     color = styleEqual(c("Alert", "Warning"), c("white", "black")), 
     backgroundColor = styleEqual(c("Alert", "Warning"), c(pal[[1]], pal[[2]]))
-  ) %>% 
+  ) |> 
   formatStyle(
     "Alert p-value (Counts)", "Temporal Alert (Counts)",
     color = styleEqual(c("Alert", "Warning"), c("white", "black")), 
     backgroundColor = styleEqual(c("Alert", "Warning"), c(pal[[1]], pal[[2]]))
-  ) %>%
+  ) |>
   spk_add_deps()
 
 ```
