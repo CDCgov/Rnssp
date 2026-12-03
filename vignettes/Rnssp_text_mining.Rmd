@@ -98,27 +98,27 @@ We perform a standard series of text cleansing and pre-processing operations to 
 .pattern4 <- "[;/,\\\\*-]|([a-zA-Z])/([\\d])|([\\d])/([a-zA-Z])|([a-zA-Z])/([a-zA-Z])|([\\d])/([\\d])"
 .pattern5 <- "\\b[A-Za-z]{2,20}\\b"
 
-data <- api_data %>%
-  janitor::clean_names() %>%
-  data.table() %>%
+data <- api_data |>
+  janitor::clean_names() |>
+  data.table() |>
   dplyr::mutate(
-    chief_complaint_parsed = chief_complaint_parsed %>%
-      stringr::str_remove_all(.stopwords) %>%
-      stringr::str_remove_all(.pattern1) %>%
-      stringr::str_remove_all("CHIEF COMPLAINT|SEE CHIEF") %>%
-      stringr::str_remove_all(.pattern2) %>%
-      stringr::str_remove_all(.pattern3) %>%
-      stringr::str_remove_all(.pattern4) %>%
-      stringr::str_squish() %>%
-      ifelse(nchar(.) <= 3, "", .) %>%
+    chief_complaint_parsed = chief_complaint_parsed |>
+      stringr::str_remove_all(.stopwords) |>
+      stringr::str_remove_all(.pattern1) |>
+      stringr::str_remove_all("CHIEF COMPLAINT|SEE CHIEF") |>
+      stringr::str_remove_all(.pattern2) |>
+      stringr::str_remove_all(.pattern3) |>
+      stringr::str_remove_all(.pattern4) |>
+      stringr::str_squish() |>
+      (\(x) ifelse(nchar(x) <= 3, "", x))() |>
       stringr::str_replace_na(""),
-    discharge_diagnosis = discharge_diagnosis %>%
-      stringr::str_remove_all(.pattern2) %>%
-      stringr::str_remove_all(.pattern3) %>%
-      stringr::str_replace_all(.pattern4, " ") %>%
-      stringr::str_squish() %>%
-      stringr::str_remove_all(.pattern5) %>%
-      ifelse(nchar(.) <= 2, "", .) %>%
+    discharge_diagnosis = discharge_diagnosis |>
+      stringr::str_remove_all(.pattern2) |>
+      stringr::str_remove_all(.pattern3) |>
+      stringr::str_replace_all(.pattern4, " ") |>
+      stringr::str_squish() |>
+      stringr::str_remove_all(.pattern5) |>
+      (\(x) ifelse(nchar(x) <= 2, "", x))() |>
       stringr::str_replace_na(""),
     ccdd2 = stringr::str_c(chief_complaint_parsed, discharge_diagnosis, sep = " "),
     chief_complaint_parsed = vapply(
@@ -133,8 +133,8 @@ data <- api_data %>%
     ),
     ccdd2 = vapply(lapply(stringr::str_split(ccdd2, " "), unique), paste, character(1L), collapse = " "),
     ccdd2 = stringr::str_squish(ccdd2)
-  ) %>%
-  tibble::as_tibble() %>%
+  ) |>
+  tibble::as_tibble() |>
   dplyr::mutate(linenumber = dplyr::row_number())
 ```
 
@@ -148,32 +148,32 @@ After cleaning and preparing free-text fields, the next step in most natural lan
 * token: Unit for tokenizing. By default, this is set to "words", resulting in unnesting of unigrams. Additional options include ngrams, skip_ngrams, sentences, lines, and paragraphs. In order to unnest ngrams, an additional argument of n is required to specify the length of word sequences(i.e. n = 2 for bigrams, and n = 3 for trigrams).
 
 ```{r unnesting}
-cc_unigrams <- data %>%
-  tidytext::unnest_tokens(output = word, input = chief_complaint_parsed, token = "words") %>%
-  dplyr::filter(!is.na(word)) %>%
+cc_unigrams <- data |>
+  tidytext::unnest_tokens(output = word, input = chief_complaint_parsed, token = "words") |>
+  dplyr::filter(!is.na(word)) |>
   dplyr::anti_join(tidytext::stop_words)
 
-cc_bigrams <- data %>%
+cc_bigrams <- data |>
   tidytext::unnest_tokens(
     output = bigram, input = chief_complaint_parsed,
     token = "ngrams", n = 2
-  ) %>%
-  dplyr::filter(!is.na(bigram)) %>%
+  ) |>
+  dplyr::filter(!is.na(bigram)) |>
   tidyr::separate(bigram,
     into = c("word1", "word2"), sep = " ",
     remove = FALSE
-  ) %>%
-  dplyr::filter(!word1 %in% tidytext::stop_words) %>%
+  ) |>
+  dplyr::filter(!word1 %in% tidytext::stop_words) |>
   dplyr::filter(!word2 %in% tidytext::stop_words)
 
-cc_trigrams <- data %>%
+cc_trigrams <- data |>
   tidytext::unnest_tokens(
     output = trigram, input = chief_complaint_parsed,
     token = "ngrams", n = 3
-  ) %>%
-  tidyr::separate(trigram, into = c("word1", "word2", "word3"), sep = " ", remove = FALSE) %>%
-  dplyr::filter(!word1 %in% tidytext::stop_words) %>%
-  dplyr::filter(!word2 %in% tidytext::stop_words) %>%
+  ) |>
+  tidyr::separate(trigram, into = c("word1", "word2", "word3"), sep = " ", remove = FALSE) |>
+  dplyr::filter(!word1 %in% tidytext::stop_words) |>
+  dplyr::filter(!word2 %in% tidytext::stop_words) |>
   dplyr::filter(!word3 %in% tidytext::stop_words)
 ```
 
@@ -184,14 +184,14 @@ To summarize the top 10 chief complaint unigram and bigram frequencies, we can u
 ```{r bigram-frequencies, warning = FALSE, message = FALSE, fig.width = 10, fig.height = 7}
 pal <- ggthemes::economist_pal()(2)
 
-cc_unigram_freq <- cc_unigrams %>%
-  dplyr::count(word, sort = TRUE) %>%
-  dplyr::ungroup() %>%
-  dplyr::top_n(10) %>%
+cc_unigram_freq <- cc_unigrams |>
+  dplyr::count(word, sort = TRUE) |>
+  dplyr::ungroup() |>
+  dplyr::top_n(10) |>
   dplyr::mutate(
     word = stringr::str_to_upper(word),
     word = forcats::fct_reorder(word, n)
-  ) %>%
+  ) |>
   ggplot2::ggplot(ggplot2::aes(x = word, y = n)) +
   geom_col(show.legend = FALSE, color = "black", fill = pal[1]) +
   ggplot2::scale_y_continuous(labels = scales::comma) +
@@ -207,14 +207,14 @@ cc_unigram_freq <- cc_unigrams %>%
     title = ggplot2::element_text(size = 9)
   )
 
-cc_bigram_freq <- cc_bigrams %>%
-  dplyr::count(bigram, sort = TRUE) %>%
-  dplyr::ungroup() %>%
-  dplyr::top_n(10) %>%
+cc_bigram_freq <- cc_bigrams |>
+  dplyr::count(bigram, sort = TRUE) |>
+  dplyr::ungroup() |>
+  dplyr::top_n(10) |>
   dplyr::mutate(
     bigram = stringr::str_to_upper(bigram),
     bigram = forcats::fct_reorder(bigram, n)
-  ) %>%
+  ) |>
   ggplot2::ggplot(ggplot2::aes(x = bigram, y = n)) +
   geom_col(show.legend = FALSE, color = "black", fill = pal[1]) +
   ggplot2::scale_y_continuous(labels = scales::comma) +
@@ -238,14 +238,14 @@ ggarrange(cc_unigram_freq, cc_bigram_freq, nrow = 1, ncol = 2)
 ## Chief Complaint Term Co-occurrence Network Graph
 
 ```{r co-occurrence-network, message = FALSE, warning = FALSE, fig.width = 13, fig.height = 10}
-cc_cooccurrence_net <- cc_unigrams %>%
-  pairwise_count(word, linenumber, sort = TRUE, upper = FALSE) %>%
-  dplyr::top_n(200) %>%
-  slice(1:200) %>%
+cc_cooccurrence_net <- cc_unigrams |>
+  pairwise_count(word, linenumber, sort = TRUE, upper = FALSE) |>
+  dplyr::top_n(200) |>
+  slice(1:200) |>
   dplyr::mutate(
     item1 = toupper(item1),
     item2 = toupper(item2)
-  ) %>%
+  ) |>
   graph_from_data_frame()
 
 ggraph(cc_cooccurrence_net, layout = "fr") +
@@ -285,11 +285,11 @@ Total          & $n_{\bullet 1}$ & $n_{\bullet 0}$        & $n$
 \end{table}
 
 ```{r correlation-network, message = FALSE, warning = FALSE, fig.width = 13, fig.height = 10}
-cc_correlation_net <- cc_unigrams %>%
-  dplyr::group_by(word) %>%
-  dplyr::filter(dplyr::n() >= 20) %>%
-  pairwise_cor(word, linenumber, sort = TRUE) %>%
-  dplyr::filter(correlation > 0.5) %>%
+cc_correlation_net <- cc_unigrams |>
+  dplyr::group_by(word) |>
+  dplyr::filter(dplyr::n() >= 20) |>
+  pairwise_cor(word, linenumber, sort = TRUE) |>
+  dplyr::filter(correlation > 0.5) |>
   graph_from_data_frame()
 
 ggraph(cc_correlation_net, layout = "fr") +

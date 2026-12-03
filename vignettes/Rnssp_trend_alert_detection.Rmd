@@ -64,7 +64,7 @@ url <- "https://essence2.syndromicsurveillance.org/nssp_essence/api/timeSeries?e
 
 # Data Pull from NSSP-ESSENCE
 api_data <- get_api_data(url, profile = myProfile)
-df <- api_data %>%
+df <- api_data |>
   purrr::pluck("timeSeriesData")
 
 # glimpse(df)
@@ -73,7 +73,7 @@ df <- api_data %>%
 Before applying an anomaly detection function, letâ€™s first group the data by HHS regions:
 ```{r hhs}
 # Aggregating data to national level
-df_hhs <- df %>%
+df_hhs <- df |>
   dplyr::group_by(hospitaldhhsregion_display)
 ```
 
@@ -94,8 +94,8 @@ Letâ€™s subset the dataframe to visualize the time series with the anomalie
 
 ```{r alert_ewma_viz}
 # Filter the dataset
-df_ewma_region <- df_ewma %>%
-  dplyr::filter(hospitaldhhsregion_display == "Region 4") %>%
+df_ewma_region <- df_ewma |>
+  dplyr::filter(hospitaldhhsregion_display == "Region 4") |>
   dplyr::mutate(alert = factor(alert, levels = c("blue", "red", "yellow", "grey")))
 
 # Plot time series data
@@ -143,8 +143,8 @@ Letâ€™s filter `df_regression` and visualize the time series with the anoma
 
 ```{r alert_regression_viz}
 # Filter the dataset
-df_regression_region <- df_regression %>%
-  dplyr::filter(hospitaldhhsregion_display == "Region 4") %>%
+df_regression_region <- df_regression |>
+  dplyr::filter(hospitaldhhsregion_display == "Region 4") |>
   dplyr::mutate(alert = factor(alert, levels = c("blue", "red", "yellow", "grey")))
 
 # Plot time series data
@@ -192,8 +192,8 @@ Letâ€™s visualize the time series with the anomalies for Region 4:
 
 ```{r alert_switch_viz}
 # Filter the dataset
-df_switch_region <- df_switch %>%
-  dplyr::filter(hospitaldhhsregion_display == "Region 4") %>%
+df_switch_region <- df_switch |>
+  dplyr::filter(hospitaldhhsregion_display == "Region 4") |>
   dplyr::mutate(alert = factor(alert, levels = c("blue", "red", "yellow", "grey")))
 
 # Plot time series data
@@ -239,7 +239,7 @@ The example below applies the Farrington detectors to a synthetic time series pr
 The Original Farrington temporal detector can be applied as below:
 
 ```{r alert_farrington_original}
-synth_ts1 <- simulated_data %>%
+synth_ts1 <- simulated_data |>
   dplyr::filter(id == "Scenario #1")
 
 df_farr_original <- alert_farrington(synth_ts1, t = date, y = cases)
@@ -253,7 +253,7 @@ df_farr_modified <- alert_farrington(
   t = date,
   y = cases,
   method = "modified"
-) %>%
+) |>
   dplyr::mutate(alert = factor(alert, levels = c("blue", "red", "grey")))
 ```
 
@@ -325,7 +325,7 @@ The Negative Binomial Regression detector can be applied with the `alert_nbinom(
 The example below applies the Negative Binomial Regression detector to our synthetic time series for Scenario #1.
 
 ```{r alert_negative_binomial_regression}
-synth_ts1 <- simulated_data %>%
+synth_ts1 <- simulated_data |>
   dplyr::filter(id == "Scenario #1")
 
 df_nbinom <- alert_nbinom(
@@ -444,8 +444,8 @@ Letâ€™s visualize HHS Region 4 trends with the color bar at the bottom repr
 
 ```{r classify_trend_viz}
 # Filter the dataset
-df_trend_region <- data_trend %>%
-  dplyr::filter(hospitaldhhsregion_display == "Region 4") %>%
+df_trend_region <- data_trend |>
+  dplyr::filter(hospitaldhhsregion_display == "Region 4") |>
   dplyr::mutate(proportion = (data_count / all_count))
 
 # Defining a color palette
