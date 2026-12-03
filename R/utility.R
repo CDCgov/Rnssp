@@ -2,14 +2,16 @@
 #'
 #' Prompt the user for a password. This function is a wrapper for the \code{\link[getPass]{getPass}} function.
 #'
-#' @inheritParams getPass::getPass
+#' @param prompt Character string shown to the user
 #' @return a character string
 #'
 #' @seealso \code{\link[getPass]{getPass}}
 #' @export
 #'
 #' @examples
+#' \dontrun{
 #' password <- askme()
+#' }
 askme <- function(prompt = "Please enter your password: ") {
   getPass::getPass(msg = prompt)
 }
@@ -63,7 +65,7 @@ add_rmd_template <- function(template = NULL, pkg = "Rnssp", restart = TRUE, ver
       {
         filtre <- matrix(c("Template", ".zip"), 1, 2, byrow = TRUE)
         if (interactive() && .Platform$OS.type == "windows") {
-          zipfile <- choose.files(filters = Filters[c("zip"), ])
+          zipfile <- utils::choose.files(filters = utils::Filters[c("zip"), ])
         } else if (interactive() && .Platform$OS.type == "unix") {
           zipfile <- file.choose()
         } else if (!interactive()) {
@@ -73,13 +75,13 @@ add_rmd_template <- function(template = NULL, pkg = "Rnssp", restart = TRUE, ver
           cli::cli_abort("File provided is not a {.field .zip} file")
         }
         template_folder <- unlist(strsplit(basename(zipfile), "[.]"))[1]
-        zipcontent <- unzip(zipfile, list = TRUE)
+        zipcontent <- utils::unzip(zipfile, list = TRUE)
         stopifnot(exprs = {
           file.path(template_folder, "template.yaml") %in% zipcontent$Name
           file.path(template_folder, "skeleton", "skeleton.Rmd") %in% zipcontent$Name
         })
         exDir <- file.path(system.file(package = pkg), "rmarkdown/templates")
-        unzip(zipfile, exdir = exDir)
+        utils::unzip(zipfile, exdir = exDir)
         cli::cli({
           cli::cli_alert_success("Template {.field {template_folder}} has been successfully added in {.file {file.path(exDir, template_folder)}}.")
           cli::cli_alert_info("Please, restart your R session ({.kbd CTRL+SHIFT+F10} or {.kbd CMD+SHIFT+F10}) to update the template list!")
@@ -98,14 +100,14 @@ add_rmd_template <- function(template = NULL, pkg = "Rnssp", restart = TRUE, ver
     }
     temp_dir <- tempdir()
     zipfile <- file.path(temp_dir, paste0(template, ".zip"))
-    download.file(file.path(repoURL, "zip", paste0(template, ".zip")),
+    utils::download.file(file.path(repoURL, "zip", paste0(template, ".zip")),
       destfile = zipfile
     )
     if (!file.exists(zipfile)) {
       cli::cli_abort("Download of {.field {template}.zip} was unsuccessful!")
     }
     template_folder <- unlist(strsplit(basename(zipfile), "[.]"))[1]
-    zipcontent <- unzip(zipfile, list = TRUE)
+    zipcontent <- utils::unzip(zipfile, list = TRUE)
     stopifnot(exprs = {
       file.path(template_folder, "template.yaml") %in% zipcontent$Name
       file.path(template_folder, "skeleton", "skeleton.Rmd") %in% zipcontent$Name
@@ -114,13 +116,13 @@ add_rmd_template <- function(template = NULL, pkg = "Rnssp", restart = TRUE, ver
     if (!dir.exists(exDir)) {
       cli::cli_abort("Package {.pkg Rnssp} is not installed!")
     }
-    unzip(zipfile, exdir = exDir)
+    utils::unzip(zipfile, exdir = exDir)
     cli::cli({
       cli::cli_alert_success("Template {.field {template_folder}} has been successfully added in {.file {file.path(exDir, template_folder)}}.")
     })
-    if(restart & "rstudioapi" %in% .packages(all.available = TRUE)){
+    if (restart & "rstudioapi" %in% .packages(all.available = TRUE)) {
       rstudioapi::restartSession()
-    } else if(verbose) {
+    } else if (verbose) {
       cli::cli_alert_info("Please, restart your R session ({.kbd CTRL+SHIFT+F10} or {.kbd CMD+SHIFT+F10}) to update the template list!")
     }
   }
@@ -162,9 +164,9 @@ remove_rmd_template <- function(template, pkg = "Rnssp", recursive = TRUE,
         cli::cli_alert_success("Template {.field {template}} has been successfully removed from package {.pkg {pkg}}.")
       })
     }
-    if(restart & "rstudioapi" %in% .packages(all.available = TRUE)){
+    if (restart & "rstudioapi" %in% .packages(all.available = TRUE)) {
       rstudioapi::restartSession()
-    } else if(verbose) {
+    } else if (verbose) {
       cli::cli_alert_info("Please, restart your R session ({.kbd CTRL+SHIFT+F10} or {.kbd CMD+SHIFT+F10}) to update the template list!")
     }
   }
@@ -188,69 +190,76 @@ remove_rmd_template <- function(template, pkg = "Rnssp", recursive = TRUE,
 #' url <- "https://essence.syndromicsurveillance.org/nssp_essence/api/alerts/hospitalSyndromeAlerts?
 #' end_date=31Jan2021&start_date=29Jan2021"
 #'
-#' url <- url %>% gsub("\n", "", .)
+#' url <- gsub("\n", "", x = url)
 #'
 #' # Change start date to January 15, 2021
-#' url %>% change_dates(start_date = "2021-01-15")
+#' url |> change_dates(start_date = "2021-01-15")
 #'
 #' # Change end date to February 15, 2021
-#' url %>% change_dates(end_date = "2021-02-15")
+#' url |> change_dates(end_date = "2021-02-15")
 #'
 #' # Change start date to January 15, 2021 and end date to February 15, 2021
-#' url %>% change_dates(start_date = "2021-01-15", end_date = "2021-02-15")
+#' url |> change_dates(start_date = "2021-01-15", end_date = "2021-02-15")
 #'
 #' # Change end and start dates to respectively "current" and "current - 7 days"
-#' url %>% change_dates(start_date = Sys.Date() - 7, end_date = Sys.Date())
+#' url |> change_dates(start_date = Sys.Date() - 7, end_date = Sys.Date())
 change_dates <- function(url, start_date = NULL, end_date = NULL) {
   assertions::assert_string(url)
   prefixes <- list(
-    epref = url %>%
-      regmatches(., regexpr("endDate=\\d+[A-Za-z]+\\d+|end_date=\\d+[A-Za-z]+\\d+", .)) %>%
-      str_split("=") %>%
-      unlist() %>%
-      .[1] %>%
-      paste0(., "="),
-    spref = url %>%
-      regmatches(., regexpr("startDate=\\d+[A-Za-z]+\\d+|start_date=\\d+[A-Za-z]+\\d+", .)) %>%
-      str_split("=") %>%
-      unlist() %>%
-      .[1] %>%
-      paste0(., "=")
+    epref = (
+      regmatches(url, regexpr("endDate=\\d+[A-Za-z]+\\d+|end_date=\\d+[A-Za-z]+\\d+", url)) |>
+        stringr::str_split("=") |>
+        unlist()
+    )[1] |> paste0("="),
+    spref = (
+      regmatches(url, regexpr("startDate=\\d+[A-Za-z]+\\d+|start_date=\\d+[A-Za-z]+\\d+", url)) |>
+        stringr::str_split("=") |>
+        unlist()
+    )[1] |> paste0("=")
   )
-  old_end <- url %>%
-    regmatches(., regexpr("endDate=\\d+[A-Za-z]+\\d+|end_date=\\d+[A-Za-z]+\\d+", .)) %>%
-    str_replace(., prefixes[["epref"]], "")
-  old_start <- url %>%
-    regmatches(., regexpr("startDate=\\d+[A-Za-z]+\\d+|start_date=\\d+[A-Za-z]+\\d+", .)) %>%
-    str_replace(., prefixes[["spref"]], "")
+  old_end <- regmatches(url, regexpr("endDate=\\d+[A-Za-z]+\\d+|end_date=\\d+[A-Za-z]+\\d+", url)) |>
+    stringr::str_replace(prefixes[["epref"]], "")
+
+  old_start <- regmatches(url, regexpr("startDate=\\d+[A-Za-z]+\\d+|start_date=\\d+[A-Za-z]+\\d+", url)) |>
+    stringr::str_replace(prefixes[["spref"]], "")
+
   new_end <- old_end
   new_start <- old_start
+
   if (!is.null(end_date)) {
-    new_end <- end_date %>%
-      as.Date() %>%
-      format(., "%e%b%Y") %>%
-      str_trim()
+    new_end <- as.Date(end_date) |>
+      format("%e%b%Y") |>
+      stringr::str_trim()
   }
   if (!is.null(start_date)) {
-    new_start <- start_date %>%
-      as.Date() %>%
-      format(., "%e%b%Y") %>%
-      str_trim()
+    new_start <- as.Date(start_date) |>
+      format("%e%b%Y") |>
+      stringr::str_trim()
   }
   new_startd <- ifelse(nchar(new_start) > 7,
-                       as.Date(new_start, "%e%b%Y"),
-                       as.Date(new_start, "%e%b%y")
+    as.Date(new_start, "%e%b%Y"),
+    as.Date(new_start, "%e%b%y")
   )
   new_endd <- ifelse(nchar(new_end) > 7,
-                     as.Date(new_end, "%e%b%Y"),
-                     as.Date(new_end, "%e%b%y")
+    as.Date(new_end, "%e%b%Y"),
+    as.Date(new_end, "%e%b%y")
   )
   if (new_startd > new_endd) {
     cli::cli_abort("Start Date {.field {new_start}} is posterior to End Date {.field {new_end}}.")
   }
-  str_replace(url, paste0(prefixes[["epref"]], old_end), paste0(prefixes[["epref"]], new_end)) %>%
-    str_replace(., paste0(prefixes[["spref"]], old_start), paste0(prefixes[["spref"]], new_start)) %>%
-    gsub("[[:space:]]", "", .)
+  gsub(
+    "[[:space:]]",
+    "",
+    x = stringr::str_replace(
+      stringr::str_replace(
+        url,
+        paste0(prefixes[["epref"]], old_end),
+        paste0(prefixes[["epref"]], new_end)
+      ),
+      paste0(prefixes[["spref"]], old_start),
+      paste0(prefixes[["spref"]], new_start)
+    )
+  )
 }
 
 #' Browse Rnssp vignettes
@@ -276,7 +285,7 @@ Rnssp_vignettes <- function(topic = NULL) {
   if (!is.null(topic)) {
     url <- file.path(base_url, paste0(topic, ".html"))
   }
-  browseURL(url)
+  utils::browseURL(url)
 }
 
 
@@ -292,8 +301,10 @@ Rnssp_vignettes <- function(topic = NULL) {
 #' @export
 #'
 #' @examples
+#' \dontrun{
 #' list_templates()
 #' list_templates(as.table = TRUE)
+#' }
 list_templates <- function(as.table = FALSE) {
   req <- httr::GET("https://api.github.com/repos/cdcgov/Rnssp-rmd-templates/git/trees/master?recursive=1", httr::timeout(180))
   repoURL <- "https://raw.githubusercontent.com/cdcgov/Rnssp-rmd-templates/master"
@@ -335,8 +346,10 @@ list_templates <- function(as.table = FALSE) {
 #' @export
 #'
 #' @examples
+#' \dontrun{
 #' list_apps()
 #' list_apps(as.table = TRUE)
+#' }
 list_apps <- function(as.table = FALSE) {
   req <- httr::GET("https://api.github.com/repos/cdcgov/Rnssp-shiny-apps/git/trees/master?recursive=1", httr::timeout(180))
   repoURL <- "https://raw.githubusercontent.com/cdcgov/Rnssp-shiny-apps/master"

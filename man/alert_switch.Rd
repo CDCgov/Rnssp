@@ -65,7 +65,6 @@ df_switch <- alert_switch(df, t = Date, y = percent)
 
 head(df_switch)
 
-
 \dontrun{
 # Example 3: Data from NSSP-ESSENCE
 library(Rnssp)
@@ -83,21 +82,21 @@ endDate=20Nov20&ccddCategory=cli\%20cc\%20with\%20cli\%20dd\%20and\%20coronaviru
 &stratVal=&multiStratVal=geography&graphOnly=true&numSeries=0&graphOptions=multipleSmall
 &seriesPerYear=false&startMonth=January&nonZeroComposite=false"
 
-url <- url \%>\% gsub("\n", "", .)
+url <- url |> gsub("\n", "", x = _)
 
 api_data <- get_api_data(url)
 
 df <- api_data$timeSeriesData
 
-df_switch <- df \%>\%
-  group_by(hospitaldhhsregion_display) \%>\%
+df_switch <- df |>
+  dplyr::group_by(hospitaldhhsregion_display) |>
   alert_switch(t = date, y = dataCount)
 
 # Visualize alert for HHS Region 4
-df_switch_region <- df_switch \%>\%
-  filter(hospitaldhhsregion_display == "Region 4")
+df_switch_region <- df_switch |>
+  dplyr::filter(hospitaldhhsregion_display == "Region 4")
 
-df_switch_region \%>\%
+df_switch_region |>
   ggplot() +
   geom_line(aes(x = date, y = dataCount), color = "grey70") +
   geom_line(

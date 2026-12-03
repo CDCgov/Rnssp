@@ -6,6 +6,9 @@
 \usage{
 askme(prompt = "Please enter your password: ")
 }
+\arguments{
+\item{prompt}{Character string shown to the user}
+}
 \value{
 a character string
 }
@@ -13,7 +16,9 @@ a character string
 Prompt the user for a password. This function is a wrapper for the \code{\link[getPass]{getPass}} function.
 }
 \examples{
+\dontrun{
 password <- askme()
+}
 }
 \seealso{
 \code{\link[getPass]{getPass}}

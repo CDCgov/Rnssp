@@ -1,3 +1,11 @@
+# Rnssp 0.3.3
+
+## Bug Fixes
+* Rnssp functions can now be called without loading the package (e.g. `Rnssp::create_profile()`)
+
+## Breaking Changes
+* Rnssp now depends on R 4.1.0
+
 # Rnssp 0.3.2
 
 ## New Features

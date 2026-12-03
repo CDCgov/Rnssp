@@ -17,7 +17,7 @@
 create_profile <- function(
   username = askme("Please enter your username: "),
   password = askme()
-){
+) {
   Credentials$new(username = username, password = password)
 }
 
@@ -45,9 +45,9 @@ create_profile <- function(
 #' }
 #'
 create_token_profile <- function(
-    token = getPass::getPass("Enter/Paste a token: "),
-    auth_type = "Bearer"
-){
+  token = getPass::getPass("Enter/Paste a token: "),
+  auth_type = "Bearer"
+) {
   Token$new(token = token, auth_type = auth_type)
 }
 
@@ -73,9 +73,9 @@ create_token_profile <- function(
 #' }
 #'
 create_apikey_profile <- function(
-    api_key = getPass::getPass("Enter/Paste an API key: "),
-    key_name = "API-KEY"
-){
+  api_key = getPass::getPass("Enter/Paste an API key: "),
+  key_name = "API-KEY"
+) {
   Apikey$new(api_key = api_key, key_name = key_name)
 }
 
@@ -163,7 +163,7 @@ get_api_response <- function(url, profile = myProfile) {
 #' grid::grid.raster(img)
 #' }
 get_api_graph <- function(url, file_ext = ".png", profile = myProfile) {
-  if(!"get_api_graph" %in% names(profile)){
+  if (!"get_api_graph" %in% names(profile)) {
     cli::cli_alert_info("Outdated profile detected!")
     cli::cli_abort("Please create a new profile or use
                    {.fn get_api_tsgraph} instead!")
@@ -190,7 +190,6 @@ get_api_graph <- function(url, file_ext = ".png", profile = myProfile) {
 #' @export
 #'
 #' @examples
-#'
 #' \dontrun{
 #' myProfile <- create_profile(askme("Enter your username:"), askme())
 #'
@@ -201,26 +200,26 @@ get_api_graph <- function(url, file_ext = ".png", profile = myProfile) {
 #' &detector=probrepswitch&startDate=22Jun22&timeResolution=daily&hasBeenE=1
 #' &medicalGroupingSystem=essencesyndromes"
 #'
-#' url <- url %>% gsub("\n", "", .)
+#' url <- url |> gsub("\n", "", x = _)
 #'
 #' ## Pull ESSENCE data
 #' api_data <- get_essence_data(url)
 #'
 #' ## Inspect data
-#' glimpse(api_data)
+#' dplyr::glimpse(api_data)
 #'
 #'
 #' # Example 2
 #' url <- "https://essence.syndromicsurveillance.org/nssp_essence/api/alerts/regionSyndromeAlerts?
 #' end_date=31Jan2021&start_date=29Jan2021"
 #'
-#' url <- url %>% gsub("\n", "", .)
+#' url <- url |> gsub("\n", "", x = _)
 #'
 #' ## Pull last 30 days of ESSENCE data
 #' api_data <- get_essence_data(url, start_date = Sys.Date() - 30, end_date = Sys.Date())
 #'
 #' ## Inspect data
-#' glimpse(api_data)
+#' dplyr::glimpse(api_data)
 #'
 #'
 #' # Example 3
@@ -229,7 +228,7 @@ get_api_graph <- function(url, file_ext = ".png", profile = myProfile) {
 #' &medicalGroupingSystem=essencesyndromes&userId=3751&aqtTarget=TimeSeries&ccddCategory=
 #' &geographySystem=hospitalregion&detector=probrepswitch&timeResolution=daily"
 #'
-#' url <- url %>% gsub("\n", "", .)
+#' url <- url |> gsub("\n", "", x = _)
 #'
 #' ## Pull Time series graph
 #' api_tsgraph <- get_essence_data(url)
@@ -241,32 +240,27 @@ get_api_graph <- function(url, file_ext = ".png", profile = myProfile) {
 #'
 get_essence_data <- function(url, start_date = NULL,
                              end_date = NULL, profile = myProfile, ...) {
-  api_type <- str_extract(url, "(?<=api/).+(?=\\?)")
+  api_type <- stringr::str_extract(url, "(?<=api/).+(?=\\?)")
 
   url_new <- try(change_dates(url, start_date, end_date), silent = TRUE)
 
-  if(any(class(url_new) == "try-error")){
+  if (any(class(url_new) == "try-error")) {
     cli::cli_abort("URL is not of ESSENCE type. Check your URL or use
                    {.fn get_api_data} instead!")
   }
 
-  switch(
-    api_type,
-    "timeSeries" = profile$get_api_data(url_new) %>%
-      extract2("timeSeriesData"),
-    "timeSeries/graph" = profile$get_api_graph(url_new) %>%
-      extract2("graph"),
+  switch(api_type,
+    "timeSeries" = profile$get_api_data(url_new)[["timeSeriesData"]],
+    "timeSeries/graph" = profile$get_api_graph(url_new)[["graph"]],
     "tableBuilder/csv" = profile$get_api_data(url_new, fromCSV = TRUE, ...),
     "tableBuilder" = profile$get_api_data(url_new, ...),
-    "dataDetails" = profile$get_api_data(url_new) %>%
-      extract2("dataDetails"),
+    "dataDetails" = profile$get_api_data(url_new)[["dataDetails"]],
     "dataDetails/csv" = profile$get_api_data(url_new, fromCSV = TRUE, ...),
-    "summaryData" = profile$get_api_data(url_new) %>%
-      extract2("summaryData"),
-    "alerts/regionSyndromeAlerts" = profile$get_api_data(url_new) %>%
-      extract2("regionSyndromeAlerts"),
-    "alerts/hospitalSyndromeAlerts" = profile$get_api_data(url_new) %>%
-      extract2("hospitalSyndromeAlerts"),
+    "summaryData" = profile$get_api_data(url_new)[["summaryData"]],
+    "alerts/regionSyndromeAlerts" =
+      profile$get_api_data(url_new)[["regionSyndromeAlerts"]],
+    "alerts/hospitalSyndromeAlerts" =
+      profile$get_api_data(url_new)[["hospitalSyndromeAlerts"]],
     cli::cli_abort("URL is not of ESSENCE type. Check your URL or use
                    {.fn get_api_data} instead!")
   )

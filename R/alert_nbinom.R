@@ -17,31 +17,30 @@
 #' @keywords internal
 #'
 nb_model <- function(df, t, y, baseline_end, include_time) {
+  t <- rlang::enquo(t)
+  y <- rlang::enquo(y)
 
-  t <- enquo(t)
-  y <- enquo(y)
-
-  df <- df %>%
-    mutate(
+  df <- df |>
+    dplyr::mutate(
       t  = as.Date(!!t),
       y  = as.numeric(!!y)
     )
 
   time_included <- TRUE
 
-  input_data <- df %>%
-    mutate(
-      obs = row_number(),
+  input_data <- df |>
+    dplyr::mutate(
+      obs = dplyr::row_number(),
       cos = cos((2 * pi * obs) / 52.18),
       sin = sin((2 * pi * obs) / 52.18),
       split = ifelse(t <= baseline_end, "Baseline Period", "Prediction Period")
     )
 
-  baseline_data <- input_data %>%
-    filter(split == "Baseline Period")
+  baseline_data <- input_data |>
+    dplyr::filter(split == "Baseline Period")
 
-  predict_data <- input_data %>%
-    filter(split == "Prediction Period")
+  predict_data <- input_data |>
+    dplyr::filter(split == "Prediction Period")
 
   baseline_model <- suppressWarnings(MASS::glm.nb(y ~ obs + cos + sin, data = baseline_data))
 
@@ -49,33 +48,34 @@ nb_model <- function(df, t, y, baseline_end, include_time) {
   df_residual <- baseline_model$df.residual
   theta <- baseline_model$theta
 
-  baseline_fit <- bind_cols(
+  baseline_fit <- dplyr::bind_cols(
     baseline_data,
-    predict(baseline_model, simulate_pi = FALSE, se.fit = TRUE) %>%
-      as.data.frame() %>%
-      dplyr::select(fit_link = fit, se_link = se.fit) %>%
-      mutate(
+    stats::predict(baseline_model, simulate_pi = FALSE, se.fit = TRUE) |>
+      as.data.frame() |>
+      dplyr::select(fit_link = fit, se_link = se.fit) |>
+      dplyr::mutate(
         estimate = inv_link(fit_link),
-        upper_ci = inv_link(fit_link + qt(1 - 0.05, df_residual) * se_link),
-        threshold = qnbinom(1 - 0.05, mu = upper_ci, size = theta)
+        upper_ci = inv_link(fit_link + stats::qt(1 - 0.05, df_residual) * se_link),
+        threshold = stats::qnbinom(1 - 0.05, mu = upper_ci, size = theta)
       )
   )
 
-  predict_fit <- bind_cols(
+  predict_fit <- dplyr::bind_cols(
     predict_data,
-    predict(baseline_model, newdata = predict_data, simulate_pi = FALSE,
-            se.fit = TRUE, type = "link") %>%
-      as.data.frame() %>%
-      dplyr::select(fit_link = fit, se_link = se.fit) %>%
-      mutate(
+    stats::predict(baseline_model,
+      newdata = predict_data, simulate_pi = FALSE,
+      se.fit = TRUE, type = "link"
+    ) |>
+      as.data.frame() |>
+      dplyr::select(fit_link = fit, se_link = se.fit) |>
+      dplyr::mutate(
         estimate = inv_link(fit_link),
-        upper_ci = inv_link(fit_link + qt(1 - 0.05, df_residual) * se_link),
-        threshold = qnbinom(1 - 0.05, mu = upper_ci, size = theta)
+        upper_ci = inv_link(fit_link + stats::qt(1 - 0.05, df_residual) * se_link),
+        threshold = stats::qnbinom(1 - 0.05, mu = upper_ci, size = theta)
       )
   )
 
   if (!include_time) {
-
     time_included <- FALSE
 
     baseline_model <- suppressWarnings(MASS::glm.nb(y ~ cos + sin, data = baseline_data))
@@ -84,43 +84,43 @@ nb_model <- function(df, t, y, baseline_end, include_time) {
     df_residual <- baseline_model$df.residual
     theta <- baseline_model$theta
 
-    baseline_fit <- bind_cols(
+    baseline_fit <- dplyr::bind_cols(
       baseline_data,
-      predict(baseline_model, simulate_pi = FALSE, se.fit = TRUE) %>%
-        as.data.frame() %>%
-        dplyr::select(fit_link = fit, se_link = se.fit) %>%
-        mutate(
+      stats::predict(baseline_model, simulate_pi = FALSE, se.fit = TRUE) |>
+        as.data.frame() |>
+        dplyr::select(fit_link = fit, se_link = se.fit) |>
+        dplyr::mutate(
           estimate = inv_link(fit_link),
-          upper_ci = inv_link(fit_link + qt(1 - 0.05, df_residual) * se_link),
-          threshold = qnbinom(1 - 0.05, mu = upper_ci, size = theta)
+          upper_ci = inv_link(fit_link + stats::qt(1 - 0.05, df_residual) * se_link),
+          threshold = stats::qnbinom(1 - 0.05, mu = upper_ci, size = theta)
         )
     )
 
-    predict_fit <- bind_cols(
+    predict_fit <- dplyr::bind_cols(
       predict_data,
-      predict(baseline_model, newdata = predict_data, simulate_pi = FALSE,
-              se.fit = TRUE, type = "link") %>%
-        as.data.frame() %>%
-        dplyr::select(fit_link = fit, se_link = se.fit) %>%
-        mutate(
+      stats::predict(baseline_model,
+        newdata = predict_data, simulate_pi = FALSE,
+        se.fit = TRUE, type = "link"
+      ) |>
+        as.data.frame() |>
+        dplyr::select(fit_link = fit, se_link = se.fit) |>
+        dplyr::mutate(
           estimate = inv_link(fit_link),
-          upper_ci = inv_link(fit_link + qt(1 - 0.05, df_residual) * se_link),
-          threshold = qnbinom(1 - 0.05, mu = upper_ci, size = theta)
+          upper_ci = inv_link(fit_link + stats::qt(1 - 0.05, df_residual) * se_link),
+          threshold = stats::qnbinom(1 - 0.05, mu = upper_ci, size = theta)
         )
     )
-
   }
 
-  bind_rows(baseline_fit, predict_fit) %>%
-    arrange(!!t) %>%
-    `rownames<-`( NULL ) %>%
-    mutate(
+  dplyr::bind_rows(baseline_fit, predict_fit) |>
+    dplyr::arrange(!!t) |>
+    `rownames<-`(NULL) |>
+    dplyr::mutate(
       split = factor(split, levels = c("Baseline Period", "Prediction Period")),
       alarm = ifelse(!!y > threshold, TRUE, FALSE),
       time_term = time_included
-    ) %>%
-    select(-(t:sin), -fit_link, -se_link, -upper_ci)
-
+    ) |>
+    dplyr::select(-(t:sin), -fit_link, -se_link, -upper_ci)
 }
 
 
@@ -178,40 +178,45 @@ nb_model <- function(df, t, y, baseline_end, include_time) {
 #'
 #' head(ts)
 #'
-#' df_nbinom <- alert_nbinom(ts, t = date, y = cases,
-#'                        baseline_end = as.Date("2021-12-26"))
+#' df_nbinom <- alert_nbinom(ts,
+#'   t = date, y = cases,
+#'   baseline_end = as.Date("2021-12-26")
+#' )
 #'
 #' head(df_nbinom)
 #'
 #'
 #' ## Visualize alert
-#' df_nbinom %>%
-#'  ggplot() +
-#'  theme_classic() +
-#'  geom_line(aes(x = date, y = cases), linewidth = 0.3) +
-#'  geom_line(aes(x = date, y = estimate), color = "blue", linewidth = 0.3) +
-#'  geom_line(aes(x = date, y = threshold), color = "red", linewidth = 0.3,
-#'             linetype = "dashed") +
-#'  geom_point(data = subset(df_nbinom, alarm), aes(x = date, y = cases),
-#'             color = "red", shape = 21, size = 2.5) +
-#'  scale_y_continuous(
-#'    limits = c(0, 80),
-#'    expand = c(0, 0),
-#'    name = "Weekly Count"
-#'  ) +
-#'  scale_x_date(
-#'    breaks = seq.Date(from = min(ts$date), to = max(ts$date), by = "4 month"),
-#'    name = "MMWR Week Date"
-#'  ) +
-#'  theme(
-#'    axis.text.x = element_text(angle = 90, vjust = 0.5),
-#'    axis.ticks.length = unit(0.25, "cm")
-#'  ) +
-#'  labs(
-#'    title = "Negative Binomial Regression Algorithm Results for Simulated Time Series #1",
-#'    subtitle = "Annual seasonality with moderate counts"
-#'  )
-#'
+#' df_nbinom |>
+#'   ggplot() +
+#'   theme_classic() +
+#'   geom_line(aes(x = date, y = cases), linewidth = 0.3) +
+#'   geom_line(aes(x = date, y = estimate), color = "blue", linewidth = 0.3) +
+#'   geom_line(aes(x = date, y = threshold),
+#'     color = "red", linewidth = 0.3,
+#'     linetype = "dashed"
+#'   ) +
+#'   geom_point(
+#'     data = subset(df_nbinom, alarm), aes(x = date, y = cases),
+#'     color = "red", shape = 21, size = 2.5
+#'   ) +
+#'   scale_y_continuous(
+#'     limits = c(0, 80),
+#'     expand = c(0, 0),
+#'     name = "Weekly Count"
+#'   ) +
+#'   scale_x_date(
+#'     breaks = seq.Date(from = min(ts$date), to = max(ts$date), by = "4 month"),
+#'     name = "MMWR Week Date"
+#'   ) +
+#'   theme(
+#'     axis.text.x = element_text(angle = 90, vjust = 0.5),
+#'     axis.ticks.length = unit(0.25, "cm")
+#'   ) +
+#'   labs(
+#'     title = "Negative Binomial Regression Algorithm Results for Simulated Time Series #1",
+#'     subtitle = "Annual seasonality with moderate counts"
+#'   )
 #'
 #' \dontrun{
 #' # Example 3: Data from NSSP-ESSENCE, national counts for CDC Respiratory Synctial Virus v1
@@ -228,7 +233,7 @@ nb_model <- function(df, t, y, baseline_end, include_time) {
 #' &userId=2362&aqtTarget=TimeSeries"
 #'
 #'
-#' url <- url %>% gsub("\n", "", .)
+#' url <- url |> gsub("\n", "", x = _)
 #'
 #' api_data <- get_api_data(url)
 #'
@@ -239,14 +244,18 @@ nb_model <- function(df, t, y, baseline_end, include_time) {
 #'
 #'
 #' ### Visualize alert
-#' df_nbinom %>%
+#' df_nbinom |>
 #'   ggplot() +
 #'   geom_line(aes(x = date, y = count), linewidth = 0.3) +
 #'   geom_line(aes(x = date, y = estimate), color = "blue", linewidth = 0.3) +
-#'   geom_line(aes(x = date, y = threshold), color = "red", linewidth = 0.3,
-#'             linetype = "dashed") +
-#'   geom_point(data = subset(df_nbinom, alarm),
-#'              aes(x = date, y = count), color = "red", size = 0.7) +
+#'   geom_line(aes(x = date, y = threshold),
+#'     color = "red", linewidth = 0.3,
+#'     linetype = "dashed"
+#'   ) +
+#'   geom_point(
+#'     data = subset(df_nbinom, alarm),
+#'     aes(x = date, y = count), color = "red", size = 0.7
+#'   ) +
 #'   theme_classic() +
 #'   scale_x_date(
 #'     date_breaks = "6 month",
@@ -272,25 +281,23 @@ nb_model <- function(df, t, y, baseline_end, include_time) {
 #'     y = Inf, label = "End of baseline\nMarch 1, 2020",
 #'     family = "Candara", vjust = 1.7, size = 3
 #'   )
-#'
 #' }
 #'
 alert_nbinom <- function(df, t = date, y = count, include_time = TRUE, baseline_end) {
+  t <- rlang::enquo(t)
+  y <- rlang::enquo(y)
 
-  t <- enquo(t)
-  y <- enquo(y)
-
-  df <- df %>%
-    mutate(
+  df <- df |>
+    dplyr::mutate(
       {{ t }} := as.Date(!!t),
       {{ y }} := as.numeric(!!y)
     )
 
   # Check baseline length and for sufficient historical data
-  baseline_n_wks <- df %>%
-    filter(!!t <= baseline_end) %>%
-    pull(!!t) %>%
-    unique() %>%
+  baseline_n_wks <- df |>
+    dplyr::filter(!!t <= baseline_end) |>
+    dplyr::pull(!!t) |>
+    unique() |>
     length()
 
   baseline_n_yrs <- baseline_n_wks / 52
@@ -300,24 +307,25 @@ alert_nbinom <- function(df, t = date, y = count, include_time = TRUE, baseline_
                    greater than or equal to 2 years")
   }
 
-  baseline <- df %>%
-    filter(!!t <= baseline_end)
+  baseline <- df |>
+    dplyr::filter(!!t <= baseline_end)
 
-  baseline_dates <- baseline %>%
-    pull(!!t)
+  baseline_dates <- baseline |>
+    dplyr::pull(!!t)
 
   if (length(unique(seq.Date(min(baseline_dates), max(baseline_dates),
-                             by = "1 week"))) != baseline_n_wks) {
+    by = "1 week"
+  ))) != baseline_n_wks) {
     cli::cli_abort("Error in {.fn alert_nbinom}: not all weeks in intended
                    baseline date range were found")
   }
 
   # Check that time series observations are non-negative integer counts
-  ts_obs <- df %>%
-    pull(!!y)
+  ts_obs <- df |>
+    dplyr::pull(!!y)
 
-  ts_obs_int <- df %>%
-    pull(!!y) %>%
+  ts_obs_int <- df |>
+    dplyr::pull(!!y) |>
     as.integer()
 
   if (!all(ts_obs == ts_obs_int) | !(all(ts_obs >= 0))) {
@@ -326,23 +334,24 @@ alert_nbinom <- function(df, t = date, y = count, include_time = TRUE, baseline_
   }
 
   # Check for grouping variables
-  grouped_df <- is.grouped_df(df)
+  grouped_df <- dplyr::is.grouped_df(df)
 
   if (grouped_df) {
-    groups <- group_vars(df)
+    groups <- dplyr::group_vars(df)
 
-    df %>%
-      nest(data_split = -all_of(groups)) %>%
-      mutate(
-        detection = map(.x = data_split, .f = nb_model, t = !!t, y = !!y,
-                        baseline_end = baseline_end, include_time = include_time)
-      ) %>%
-      select(-data_split) %>%
-      unnest(detection)
-
+    df |>
+      tidyr::nest(data_split = -dplyr::all_of(groups)) |>
+      dplyr::mutate(
+        detection = purrr::map(
+          .x = data_split, .f = nb_model, t = !!t, y = !!y,
+          baseline_end = baseline_end, include_time = include_time
+        )
+      ) |>
+      dplyr::select(-data_split) |>
+      tidyr::unnest(detection)
   } else {
-    unique_dates <- df %>%
-      pull(!!t) %>%
+    unique_dates <- df |>
+      dplyr::pull(!!t) |>
       unique()
 
     if (length(unique_dates) != nrow(df)) {
@@ -351,14 +360,15 @@ alert_nbinom <- function(df, t = date, y = count, include_time = TRUE, baseline_
                      Should your dataframe be grouped?")
     }
 
-    df %>%
-      nest(data_split = everything()) %>%
-      mutate(
-        detection = map(.x = data_split, .f = nb_model, t = !!t, y = !!y,
-                        baseline_end = baseline_end, include_time = include_time)
-      ) %>%
-      select(-data_split) %>%
-      unnest(detection)
-
+    df |>
+      tidyr::nest(data_split = dplyr::everything()) |>
+      dplyr::mutate(
+        detection = purrr::map(
+          .x = data_split, .f = nb_model, t = !!t, y = !!y,
+          baseline_end = baseline_end, include_time = include_time
+        )
+      ) |>
+      dplyr::select(-data_split) |>
+      tidyr::unnest(detection)
   }
 }

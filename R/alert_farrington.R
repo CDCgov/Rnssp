@@ -12,8 +12,8 @@
 #' @keywords internal
 #'
 farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
-  t <- enquo(t)
-  y <- enquo(y)
+  t <- rlang::enquo(t)
+  y <- rlang::enquo(y)
 
   N <- nrow(df)
 
@@ -28,11 +28,11 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
   alert_score <- rep(NA, N)
   alert <- rep(NA, N)
 
-  dates <- df %>%
-    pull(!!t)
+  dates <- df |>
+    dplyr::pull(!!t)
 
-  y_obs <- df %>%
-    pull(!!y)
+  y_obs <- df |>
+    dplyr::pull(!!y)
 
   for (i in min_obs:N) {
     current_date <- dates[i]
@@ -44,13 +44,15 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
 
     ref_dates_shifted <- ref_dates - wday_gaps
 
-    floor_ceiling_dates <- if_else(ref_dates_shifted > ref_dates,
-                                   ref_dates_shifted - 7,
-                                   ref_dates_shifted + 7)
+    floor_ceiling_dates <- dplyr::if_else(ref_dates_shifted > ref_dates,
+      ref_dates_shifted - 7,
+      ref_dates_shifted + 7
+    )
 
-    center_dates <- sort(if_else(abs(ref_dates - floor_ceiling_dates) <
-                                   abs(ref_dates - ref_dates_shifted),
-                                 floor_ceiling_dates, ref_dates_shifted))
+    center_dates <- sort(dplyr::if_else(abs(ref_dates - floor_ceiling_dates) <
+      abs(ref_dates - ref_dates_shifted),
+    floor_ceiling_dates, ref_dates_shifted
+    ))
 
     base_start <- sort((center_dates - 7 * w))[1:B]
 
@@ -62,12 +64,12 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
     base_counts <- y_obs[idx]
 
     mod <- suppressWarnings(
-      glm(base_counts ~ 1 + base_dates, family = quasipoisson(link = "log"))
+      stats::glm(base_counts ~ 1 + base_dates, family = stats::quasipoisson(link = "log"))
     )
 
     if (!mod$converged) {
       mod <- suppressWarnings(
-        glm(base_counts ~ 1, family = quasipoisson(link = "log"))
+        stats::glm(base_counts ~ 1, family = stats::quasipoisson(link = "log"))
       )
 
       include_time <- FALSE
@@ -92,18 +94,20 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
     y_observed <- as.numeric(mod$y)
     y_fit <- as.numeric(mod$fitted.values)
     phi <- max(summary(mod)$dispersion, 1)
-    diag <- as.numeric(hatvalues(mod))
+    diag <- as.numeric(stats::hatvalues(mod))
 
     ambscombe_resid <- ((3 / 2) * (y_observed^(2 / 3) * (y_fit^(-1 / 6)) -
-                                     sqrt(y_fit))) / (sqrt(phi * (1 - diag)))
+      sqrt(y_fit))) / (sqrt(phi * (1 - diag)))
 
-    scaled <- if_else(ambscombe_resid > 1, 1 / (ambscombe_resid^2), 1)
+    scaled <- dplyr::if_else(ambscombe_resid > 1, 1 / (ambscombe_resid^2), 1)
     gamma <- length(ambscombe_resid) / sum(scaled)
-    omega <- if_else(ambscombe_resid > 1, gamma / (ambscombe_resid^2), gamma)
+    omega <- dplyr::if_else(ambscombe_resid > 1, gamma / (ambscombe_resid^2), gamma)
 
     mod_weighted <- suppressWarnings(
-      glm(as.formula(mod_formula), family = quasipoisson(link = "log"),
-          weights = omega)
+      stats::glm(stats::as.formula(mod_formula),
+        family = stats::quasipoisson(link = "log"),
+        weights = omega
+      )
     )
 
     phi_weighted <- max(summary(mod_weighted)$dispersion, 1)
@@ -120,7 +124,7 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
 
     pred_week_time <- as.numeric((current_date - min_date)) / 7
 
-    pred <- predict.glm(
+    pred <- stats::predict.glm(
       mod_weighted,
       newdata = data.frame(
         base_dates = pred_week_time,
@@ -131,7 +135,7 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
     )
 
     time_significant <- (pred$fit <= max(base_counts, na.rm = TRUE) &
-                           time_pval_weighted < 0.05)
+      time_pval_weighted < 0.05)
 
     # Check 2 conditions
 
@@ -145,7 +149,7 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
 
     if (!trend) {
       mod <- suppressWarnings(
-        glm(base_counts ~ 1, family = quasipoisson(link = "log"))
+      stats::glm(base_counts ~ 1, family = stats::quasipoisson(link = "log"))
       )
 
       if (!mod$converged) {
@@ -156,18 +160,20 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
         y_observed <- as.numeric(mod$y)
         y_fit <- as.numeric(mod$fitted.values)
         phi <- max(summary(mod)$dispersion, 1)
-        diag <- as.numeric(hatvalues(mod))
+        diag <- as.numeric(stats::hatvalues(mod))
 
         ambscombe_resid <- ((3 / 2) * (y_observed^(2 / 3) * (y_fit^(-1 / 6)) -
-                                         sqrt(y_fit))) / (sqrt(phi * (1 - diag)))
+          sqrt(y_fit))) / (sqrt(phi * (1 - diag)))
 
-        scaled <- if_else(ambscombe_resid > 1, 1 / (ambscombe_resid^2), 1)
+        scaled <- dplyr::if_else(ambscombe_resid > 1, 1 / (ambscombe_resid^2), 1)
         gamma <- length(ambscombe_resid) / sum(scaled)
-        omega <- if_else(ambscombe_resid > 1, gamma / (ambscombe_resid^2), gamma)
+        omega <- dplyr::if_else(ambscombe_resid > 1, gamma / (ambscombe_resid^2), gamma)
 
         mod_weighted <- suppressWarnings(
-          glm(as.formula(mod_formula), family = quasipoisson(link = "log"),
-              weights = omega)
+          stats::glm(stats::as.formula(mod_formula),
+            family = stats::quasipoisson(link = "log"),
+            weights = omega
+          )
         )
 
         phi_weighted <- max(summary(mod_weighted)$dispersion, 1)
@@ -177,7 +183,7 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
         mod_weighted$week_time <- base_dates
         mod_weighted$data_count <- base_counts
 
-        pred <- predict.glm(
+        pred <- stats::predict.glm(
           mod_weighted,
           newdata = data.frame(
             base_dates = pred_week_time,
@@ -202,19 +208,19 @@ farrington_original <- function(df, t = date, y = count, B = 4, w = 3) {
     tau <- phi_weighted + ((se_fit^2) / predicted[i])
     se_pred <- sqrt((4 / 9) * predicted[i]^(1 / 3) * tau)
 
-    upper[i] <- max(0, (predicted[i]^(2 / 3) + qnorm(0.95) *
-                          se_pred)^(3 / 2), na.rm = TRUE)
+    upper[i] <- max(0, (predicted[i]^(2 / 3) + stats::qnorm(0.95) *
+      se_pred)^(3 / 2), na.rm = TRUE)
 
-    alert_score[i] <- if_else(
+    alert_score[i] <- dplyr::if_else(
       !is.na(upper[i]),
       (y_obs[i] - predicted[i]) / (upper[i] - predicted[i]), NA_real_
     )
 
     recent_counts <- sum(y_obs[(i - 4):i])
-    alert[i] <- if_else(alert_score[i] > 1 & recent_counts > 5, "red", "blue")
+    alert[i] <- dplyr::if_else(alert_score[i] > 1 & recent_counts > 5, "red", "blue")
   }
 
-  tibble(
+  tibble::tibble(
     predicted = predicted,
     time_coefficient = time_coefficient,
     include_time_term = include_time_term,
@@ -264,7 +270,7 @@ seasonal_groups <- function(B = 4, g = 27, w = 3, p = 10,
 
     for (j in 1:(p - 1)) {
       fct_levels[(csum_h[i] + 2 * w + 1 + cum_lengths[j]):
-                   (csum_h[i] + 2 * w + cum_lengths[j + 1])] <- j
+      (csum_h[i] + 2 * w + cum_lengths[j + 1])] <- j
     }
   }
 
@@ -290,8 +296,8 @@ seasonal_groups <- function(B = 4, g = 27, w = 3, p = 10,
 #'
 farrington_modified <- function(df, t = date, y = count,
                                 B = 4, g = 27, w = 3, p = 10) {
-  t <- enquo(t)
-  y <- enquo(y)
+  t <- rlang::enquo(t)
+  y <- rlang::enquo(y)
 
   N <- nrow(df)
 
@@ -306,11 +312,11 @@ farrington_modified <- function(df, t = date, y = count,
   alert_score <- rep(NA, N)
   alert <- rep(NA, N)
 
-  dates <- df %>%
-    pull(!!t)
+  dates <- df |>
+    dplyr::pull(!!t)
 
-  y_obs <- df %>%
-    pull(!!y)
+  y_obs <- df |>
+    dplyr::pull(!!y)
 
   for (i in min_obs:N) {
     current_date <- dates[i]
@@ -321,13 +327,15 @@ farrington_modified <- function(df, t = date, y = count,
       as.numeric(format(current_date, "%w"))
 
     ref_dates_shifted <- ref_dates - wday_gaps
-    floor_ceiling_dates <- if_else(ref_dates_shifted > ref_dates,
-                                   ref_dates_shifted - 7, ref_dates_shifted + 7)
+    floor_ceiling_dates <- dplyr::if_else(ref_dates_shifted > ref_dates,
+      ref_dates_shifted - 7, ref_dates_shifted + 7
+    )
 
     center_dates <- sort(
-      if_else(
+      dplyr::if_else(
         abs(ref_dates - floor_ceiling_dates) < abs(ref_dates - ref_dates_shifted),
-        floor_ceiling_dates, ref_dates_shifted)
+        floor_ceiling_dates, ref_dates_shifted
+      )
     )
 
     base_start <- sort((center_dates - 7 * w))[1:B]
@@ -346,13 +354,15 @@ farrington_modified <- function(df, t = date, y = count,
     base_counts <- y_obs[idx]
 
     mod <- suppressWarnings(
-      glm(base_counts ~ 1 + base_dates + fct_levels,
-          family = quasipoisson(link = "log"))
+      stats::glm(base_counts ~ 1 + base_dates + fct_levels,
+        family = stats::quasipoisson(link = "log")
+      )
     )
 
     if (!mod$converged) {
       mod <- suppressWarnings(
-        glm(base_counts ~ 1 + fct_levels, family = quasipoisson(link = "log"))
+        stats::glm(base_counts ~ 1 + fct_levels,
+                   family = stats::quasipoisson(link = "log"))
       )
 
       include_time <- FALSE
@@ -377,18 +387,20 @@ farrington_modified <- function(df, t = date, y = count,
     y_observed <- as.numeric(mod$y)
     y_fit <- as.numeric(mod$fitted.values)
     phi <- max(summary(mod)$dispersion, 1)
-    diag <- as.numeric(hatvalues(mod))
+    diag <- as.numeric(stats::hatvalues(mod))
 
     ambscombe_resid <- ((3 / 2) * (y_observed^(2 / 3) * (y_fit^(-1 / 6)) -
-                                     sqrt(y_fit))) / (sqrt(phi * (1 - diag)))
+      sqrt(y_fit))) / (sqrt(phi * (1 - diag)))
 
-    scaled <- if_else(ambscombe_resid > 2.58, 1 / (ambscombe_resid^2), 1)
+    scaled <- dplyr::if_else(ambscombe_resid > 2.58, 1 / (ambscombe_resid^2), 1)
     gamma <- length(ambscombe_resid) / sum(scaled)
-    omega <- if_else(ambscombe_resid > 2.58, gamma / (ambscombe_resid^2), gamma)
+    omega <- dplyr::if_else(ambscombe_resid > 2.58, gamma / (ambscombe_resid^2), gamma)
 
     mod_weighted <- suppressWarnings(
-      glm(as.formula(mod_formula), family = quasipoisson(link = "log"),
-          weights = omega)
+      stats::glm(stats::as.formula(mod_formula),
+        family = stats::quasipoisson(link = "log"),
+        weights = omega
+      )
     )
 
     phi_weighted <- max(summary(mod_weighted)$dispersion, 1)
@@ -405,7 +417,7 @@ farrington_modified <- function(df, t = date, y = count,
 
     pred_week_time <- as.numeric((current_date - min_date)) / 7
 
-    pred <- predict.glm(
+    pred <- stats::predict.glm(
       mod_weighted,
       newdata = data.frame(
         base_dates = pred_week_time,
@@ -417,7 +429,7 @@ farrington_modified <- function(df, t = date, y = count,
     )
 
     time_significant <- (pred$fit <= max(base_counts, na.rm = TRUE) &
-                           time_pval_weighted < 0.05)
+      time_pval_weighted < 0.05)
 
     # Check 2 conditions
 
@@ -431,7 +443,8 @@ farrington_modified <- function(df, t = date, y = count,
 
     if (!trend) {
       mod <- suppressWarnings(
-        glm(base_counts ~ 1 + fct_levels, family = quasipoisson(link = "log"))
+        stats::glm(base_counts ~ 1 + fct_levels,
+                   family = stats::quasipoisson(link = "log"))
       )
 
       if (!mod$converged) {
@@ -442,21 +455,24 @@ farrington_modified <- function(df, t = date, y = count,
         y_observed <- as.numeric(mod$y)
         y_fit <- as.numeric(mod$fitted.values)
         phi <- max(summary(mod)$dispersion, 1)
-        diag <- as.numeric(hatvalues(mod))
+          diag <- as.numeric(stats::hatvalues(mod))
 
         ambscombe_resid <- (
           (3 / 2) * (y_observed^(2 / 3) * (y_fit^(-1 / 6)) - sqrt(y_fit))) /
           (sqrt(phi * (1 - diag))
           )
 
-        scaled <- if_else(ambscombe_resid > 2.58, 1 / (ambscombe_resid^2), 1)
+        scaled <- dplyr::if_else(ambscombe_resid > 2.58, 1 / (ambscombe_resid^2), 1)
         gamma <- length(ambscombe_resid) / sum(scaled)
-        omega <- if_else(ambscombe_resid > 2.58,
-                         gamma / (ambscombe_resid^2), gamma)
+        omega <- dplyr::if_else(ambscombe_resid > 2.58,
+          gamma / (ambscombe_resid^2), gamma
+        )
 
         mod_weighted <- suppressWarnings(
-          glm(as.formula(mod_formula), family = quasipoisson(link = "log"),
-              weights = omega)
+          stats::glm(stats::as.formula(mod_formula),
+            family = stats::quasipoisson(link = "log"),
+            weights = omega
+          )
         )
 
         phi_weighted <- max(summary(mod_weighted)$dispersion, 1)
@@ -466,7 +482,7 @@ farrington_modified <- function(df, t = date, y = count,
         mod_weighted$week_time <- base_dates
         mod_weighted$data_count <- base_counts
 
-        pred <- predict.glm(
+          pred <- stats::predict.glm(
           mod_weighted,
           newdata = data.frame(
             base_dates = pred_week_time,
@@ -481,7 +497,7 @@ farrington_modified <- function(df, t = date, y = count,
         include_time_term[i] <- FALSE
       }
     } else {
-      pred <- predict.glm(
+      pred <- stats::predict.glm(
         mod_weighted,
         newdata = data.frame(
           base_dates = pred_week_time,
@@ -508,23 +524,23 @@ farrington_modified <- function(df, t = date, y = count,
     upper[i] <- if (mu_q == Inf) {
       NA_real_
     } else if (phi_weighted > 1) {
-      qnbinom(p = 0.95, mu_q / (phi_weighted - 1), 1 / phi_weighted)
+      stats::qnbinom(p = 0.95, mu_q / (phi_weighted - 1), 1 / phi_weighted)
     } else {
-      qpois(0.95, mu_q)
+      stats::qpois(0.95, mu_q)
     }
 
-    alert_score[i] <- if_else(
+    alert_score[i] <- dplyr::if_else(
       !is.na(upper[i]),
       (y_obs[i] - predicted[i]) / (upper[i] - predicted[i]), NA_real_
     )
 
     recent_counts <- sum(y_obs[(i - 4):i])
-    alert[i] <- if_else(alert_score[i] > 1 & recent_counts > 5, "red", "blue")
-    upper[i] <- if_else(recent_counts > 5, upper[i], NA_real_)
+    alert[i] <- dplyr::if_else(alert_score[i] > 1 & recent_counts > 5, "red", "blue")
+    upper[i] <- dplyr::if_else(recent_counts > 5, upper[i], NA_real_)
     predicted[i] <- exp(predicted[i])
   }
 
-  tibble(
+  tibble::tibble(
     predicted = predicted,
     time_coefficient = time_coefficient,
     include_time_term = include_time_term,
@@ -635,7 +651,7 @@ farrington_modified <- function(df, t = date, y = count,
 #' &userId=2362&aqtTarget=TimeSeries"
 #'
 #'
-#' url <- url %>% gsub("\n", "", .)
+#' url <- url |> gsub("\n", "", x = _)
 #'
 #' api_data <- get_api_data(url)
 #'
@@ -653,7 +669,7 @@ farrington_modified <- function(df, t = date, y = count,
 #'
 #'
 #' ### Visualize alert
-#' df_farr_modified %>%
+#' df_farr_modified |>
 #'   ggplot() +
 #'   geom_line(aes(x = date, y = count), linewidth = 0.4, color = "grey70") +
 #'   geom_line(
@@ -681,7 +697,6 @@ farrington_modified <- function(df, t = date, y = count,
 #'
 alert_farrington <- function(df, t = date, y = count, B = 4, g = 27,
                              w = 3, p = 10, method = "original") {
-
   # Ensure that df is a dataframe
   if (!is.data.frame(df)) {
     cli::cli_abort("Argument {.var df} must be a dataframe, tibble, or data.table")
@@ -716,18 +731,18 @@ alert_farrington <- function(df, t = date, y = count, B = 4, g = 27,
     cli::cli_abort("Not enough historical data to form baseline")
   }
 
-  date_check <- df %>%
-    pull(!!enquo(t))
+  date_check <- df |>
+    dplyr::pull(!!rlang::enquo(t))
 
   # Check for data that should be grouped
-  if (!is_grouped_df(df) & length(unique(date_check)) != length(date_check)) {
+  if (!dplyr::is_grouped_df(df) & length(unique(date_check)) != length(date_check)) {
     cli::cli_abort("Duplicate dates detected. Please group your dataframe!")
   }
 
   # Ensure that dates are in standard format
   format_dates <- try(as.Date(date_check), silent = TRUE)
 
-  if (class(format_dates) == "try-error") {
+  if(inherits(format_dates, "try-error")) {
     cli::cli_abort("Date argument {.var t} is not in a standard unambiguous format.
                    Dates must be in {.code %Y-%m-%d} format.")
   }
@@ -739,59 +754,67 @@ alert_farrington <- function(df, t = date, y = count, B = 4, g = 27,
   }
 
   # Check for grouping variables
-  grouped_df <- is.grouped_df(df)
+  grouped_df <- dplyr::is.grouped_df(df)
 
-  t <- enquo(t)
-  y <- enquo(y)
+  t <- rlang::enquo(t)
+  y <- rlang::enquo(y)
 
   if (grouped_df) {
-    groups <- group_vars(df)
+    groups <- dplyr::group_vars(df)
 
     if (method == "modified") {
-      alert_tbl <- df %>%
-        mutate({{ t }} := as.Date(!!t)) %>%
-        nest(data_split = -all_of(groups)) %>%
-        mutate(
-          anomalies = map(.x = data_split, .f = farrington_modified,
-                          t = !!t, y = !!y, B = B, g = g, w = w, p = p)
-        ) %>%
-        unnest(c(data_split, anomalies)) %>%
-        mutate(alert = ifelse(is.na(alert), "grey", alert))
+      alert_tbl <- df |>
+        dplyr::mutate({{ t }} := as.Date(!!t)) |>
+        tidyr::nest(data_split = -dplyr::all_of(groups)) |>
+        dplyr::mutate(
+          anomalies = purrr::map(
+            .x = data_split, .f = farrington_modified,
+            t = !!t, y = !!y, B = B, g = g, w = w, p = p
+          )
+        ) |>
+        tidyr::unnest(c(data_split, anomalies)) |>
+        dplyr::mutate(alert = ifelse(is.na(alert), "grey", alert))
     } else if (method == "original") {
-      alert_tbl <- df %>%
-        mutate({{ t }} := as.Date(!!t)) %>%
-        nest(data_split = -all_of(groups)) %>%
-        mutate(
-          anomalies = map(.x = data_split, .f = farrington_original,
-                          t = !!t, y = !!y, B = B, w = w)
-        ) %>%
-        unnest(c(data_split, anomalies)) %>%
-        mutate(alert = ifelse(is.na(alert), "grey", alert))
+      alert_tbl <- df |>
+        dplyr::mutate({{ t }} := as.Date(!!t)) |>
+        tidyr::nest(data_split = -dplyr::all_of(groups)) |>
+        dplyr::mutate(
+          anomalies = purrr::map(
+            .x = data_split, .f = farrington_original,
+            t = !!t, y = !!y, B = B, w = w
+          )
+        ) |>
+        tidyr::unnest(c(data_split, anomalies)) |>
+        dplyr::mutate(alert = ifelse(is.na(alert), "grey", alert))
     } else {
       cli::cli_abort("Argument {.code method} must be {.code original}
                      or {.code modified}.")
     }
   } else {
     if (method == "modified") {
-      alert_tbl <- df %>%
-        mutate({{ t }} := as.Date(!!t)) %>%
-        nest(data_split = everything()) %>%
-        mutate(
-          anomalies = map(.x = data_split, .f = farrington_modified,
-                          t = !!t, y = !!y, B = B, g = g, w = w, p = p)
-        ) %>%
-        unnest(c(data_split, anomalies)) %>%
-        mutate(alert = ifelse(is.na(alert), "grey", alert))
+      alert_tbl <- df |>
+        dplyr::mutate({{ t }} := as.Date(!!t)) |>
+        tidyr::nest(data_split = dplyr::everything()) |>
+        dplyr::mutate(
+          anomalies = purrr::map(
+            .x = data_split, .f = farrington_modified,
+            t = !!t, y = !!y, B = B, g = g, w = w, p = p
+          )
+        ) |>
+        tidyr::unnest(c(data_split, anomalies)) |>
+        dplyr::mutate(alert = ifelse(is.na(alert), "grey", alert))
     } else if (method == "original") {
-      alert_tbl <- df %>%
-        mutate({{ t }} := as.Date(!!t)) %>%
-        nest(data_split = everything()) %>%
-        mutate(
-          anomalies = map(.x = data_split, .f = farrington_original,
-                          t = !!t, y = !!y, B = B, w = w)
-        ) %>%
-        unnest(c(data_split, anomalies)) %>%
-        mutate(alert = ifelse(is.na(alert), "grey", alert))
+      alert_tbl <- df |>
+        dplyr::mutate({{ t }} := as.Date(!!t)) |>
+        tidyr::nest(data_split = dplyr::everything()) |>
+        dplyr::mutate(
+          anomalies = purrr::map(
+            .x = data_split, .f = farrington_original,
+            t = !!t, y = !!y, B = B, w = w
+          )
+        ) |>
+        tidyr::unnest(c(data_split, anomalies)) |>
+        dplyr::mutate(alert = ifelse(is.na(alert), "grey", alert))
     } else {
       cli::cli_abort("Argument {.code method} must be {.code original}
                      or {.code modified}.")

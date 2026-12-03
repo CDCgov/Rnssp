@@ -1,7 +1,7 @@
 Package: Rnssp
 Type: Package
 Title: A Signature R package for the National Syndromic Surveillance Program (NSSP)
-Version: 0.3.2
+Version: 0.3.3
 Date: 2025-08-22
 Authors@R: c(
     person("Gbedegnon Roseric", "Azondekon", email = "gazondekon@cdc.gov",
@@ -14,21 +14,37 @@ Maintainer: Gbedegnon Roseric Azondekon <gazondekon@cdc.gov>
 Description: A collection of tools, functions, and Rmarkdown templates 
     that supports the National Syndromic Surveillance Program Community of Practice.
 Depends: 
-    R (>= 3.6.0),
-    magrittr,
-    purrr,
-    dplyr,
-    data.table,
-    stringr,
-    tidyr,
-    slider,
-    lubridate,
-    sf
-License: Apache License (>= 2)
+    R (>= 4.1.0)
+License: file LICENSE
 URL: https://cdcgov.github.io/Rnssp, https://github.com/CDCgov/Rnssp
 Encoding: UTF-8
 LazyData: true
-Suggests: 
+Imports:
+    R6,
+    assertions,
+    cli,
+    data.table,
+    dplyr,
+    getPass,
+    httr,
+    jsonlite,
+    lubridate,
+    miniUI (>= 0.1.1),
+    purrr,
+    readr,
+    rstudioapi (>= 0.5),
+    safer,
+    shiny (>= 0.13),
+    slider,
+    stringr,
+    tibble,
+    tidyr,
+    yaml,
+    MASS,
+    broom,
+    rlang,
+    sf
+Suggests:
     testthat,
     knitr,
     rmarkdown,
@@ -36,27 +52,12 @@ Suggests:
     forcats,
     ggplot2,
     ggpubr,
+    janitor,
     ggraph,
+    ggside,
     ggthemes,
     igraph,
     tidytext,
     widyr
-Imports: 
-    R6,
-    stringi,
-    assertions,
-    safer,
-    jsonlite,
-    httr,
-    getPass,
-    readr,
-    janitor,
-    tibble,
-    yaml,
-    DT,
-    cli,
-    shiny (>= 0.13),
-    miniUI (>= 0.1.1),
-    rstudioapi (>= 0.5)
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.1

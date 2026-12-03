@@ -1,3 +1,20 @@
+#' Generate a random authentication key.
+#'
+#' @noRd
+#' @keywords internal
+.rnd_string <- function() {
+  chars <- c(
+    letters, LETTERS, as.character(0:9),
+    "*", "-", "+", "=", "/", "_", "$", "@", ".", "?", "!", "%",
+    "|", ";", ":", "#", "~", "<", ">", "(", ")", "[", "]", "`", "'"
+  )
+
+  paste0(
+    sample(chars, size = 1024L, replace = TRUE),
+    collapse = ""
+  )
+}
+
 #' An \code{Auth} Class is an abstract authentication class
 #'
 #' @description
@@ -6,10 +23,9 @@
 Auth <- R6::R6Class(
   "NSSPAuth",
   private = list(
-    ..__ = NSSPContainer$new(stringi::stri_rand_strings(1, 1024, pattern = "[A-Za-z0-9*-+=/_$@.?!%|;:#~<>()[]\`\']"))
+    ..__ = NSSPContainer$new(.rnd_string())
   ),
   public = list(
-
     #' @description
     #' Get API data
     #' @param url a character of API URL
@@ -19,18 +35,21 @@ Auth <- R6::R6Class(
     get_api_data = function(url, fromCSV = FALSE, ...) {
       assertions::assert_string(url)
       apir <- self$get_api_response(url)
-      if(apir$status_code == 200){
-        if(any("data.frame" %in% class(httr::content(apir, as = "text")))){
+      if (apir$status_code == 200) {
+        if (any("data.frame" %in% class(httr::content(apir, as = "text")))) {
           return(httr::content(apir, as = "text"))
         }
-        apir %>% {
-          if (fromCSV) {
-            httr::content(., by = "text/csv") %>% I() %>% readr::read_csv(...)
-          } else {
-            httr::content(., as = "text") %>% jsonlite::fromJSON()
-          }
+        if (fromCSV) {
+          return(
+            httr::content(apir, by = "text/csv") |> I() |> readr::read_csv(...)
+          )
+        } else {
+          return(
+            httr::content(apir, as = "text") |> jsonlite::fromJSON()
+          )
         }
       }
     }
   )
 )
+
